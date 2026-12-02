@@ -106,6 +106,9 @@ import { userAnalyticsApiRouter } from './api/user-analytics.js';
 // Sludge Check-Tray API
 import { sludgeChecktrayRouter } from './api/sludge-checktray.js';
 
+// Pond Water Color API
+import { pondWaterColorRouter } from './api/pond-water-color.js';
+
 const __dirname = path.resolve();
 
 const app = express();
@@ -227,6 +230,7 @@ app.use('/api/apfc', apfcApiRouter);
 
 // Sludge Check-Tray endpoints
 app.use('/api/bo/sludge-checktray', sludgeChecktrayRouter);
+app.use('/api/bo/pond-water-color', pondWaterColorRouter);
 
 app.use('/api/pumpmone', pumpmonEApiRouter);
 app.use('/api/pumpmond', pumpmonDApiRouter);
