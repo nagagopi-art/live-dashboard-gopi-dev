@@ -1,0 +1,129 @@
+services:
+  redis:
+    image: valkey/valkey:8.1-alpine
+    restart: always
+    command: >
+      valkey-server
+      --appendonly yes
+      --appendfsync everysec
+      --save 60 1
+      --dir /data
+    ports:
+      - "6379:6379"
+    volumes:
+      - ./data/redis_data:/data
+
+  nats:
+    image: nats:2.12.0
+    restart: always
+    ports:
+      - "4222:4222"
+      - "8222:8222"
+    command: "--name N1 --cluster_name JSC -js -sd /user/share/ -m 8222"
+    volumes:
+      - ./data/nats_data:/user/share/jetstream
+   
+  timescaledb:
+    image: timescale/timescaledb:latest-pg16
+    restart: always
+    ports:
+      - 4321:5432
+    environment:
+      POSTGRES_USER: postgresql
+      POSTGRES_PASSWORD: 123123
+    command: ["-c", "wal_level=logical",
+      "-c", "shared_preload_libraries=timescaledb,pg_stat_statements",
+      "-c", "track_activity_query_size=2048",
+      "-c", "pg_stat_statements.track=all",
+      "-c", "track_io_timing=on"]
+    volumes:
+      - ./data/timescaledb:/var/lib/postgresql/data
+  pmm-client:
+    image: percona/pmm-client:3
+    container_name: pmm-client
+    restart: always
+    environment:
+      - PMM_AGENT_SERVER_ADDRESS=${PMM_AGENT_SERVER_ADDRESS}
+      - PMM_AGENT_SERVER_USERNAME=admin
+      - PMM_AGENT_SERVER_PASSWORD=${PMM_AGENT_SERVER_PASSWORD}
+      - PMM_AGENT_SETUP_NODE_NAME=${PMM_NODE_NAME}
+      - PMM_AGENT_SERVER_INSECURE_TLS=1
+      - PMM_AGENT_SETUP=0
+      - PMM_AGENT_CONFIG_FILE=config/pmm-agent.yaml
+      - PMM_AGENT_SETUP_FORCE=1
+      - PMM_PG_USER_PASSWORD=${PMM_PG_USER_PASSWORD}
+    volumes:
+      - pmm-client-data:/usr/local/percona/pmm
+    depends_on:
+      - timescaledb
+  # electric:
+  #   image: electricsql/electric
+  #   depends_on:
+  #     - timescaledb
+  #   environment:
+  #     DATABASE_URL: "postgresql://postgresql:123123@timescaledb/postgres"
+  #     DATABASE_REQUIRE_SSL: "false"
+  #     LOGICAL_PUBLISHER_HOST: "electric"
+  #     PG_PROXY_PASSWORD: "123123"
+  #     AUTH_MODE: "insecure"
+  #   ports:
+  #     - "5133:5133"
+  #     - "5433:5433"
+  #     - "65432:65432"
+  #   restart: always
+  # pgadmin:
+  #   image: dpage/pgadmin4
+  #   container_name: pgadmin4_container
+  #   restart: always
+  #   ports:
+  #     - "8888:80"
+  #   environment:
+  #     PGADMIN_DEFAULT_EMAIL: user-name@domain-name.com
+  #     PGADMIN_DEFAULT_PASSWORD: PG@dmin
+  #   volumes:
+  #     - ./data/pgadmin-data:/var/lib/pgadmin
+  neo4j:
+    image: neo4j:2025-community-ubi9
+    restart: always
+    ports:                    
+    - "7474:7474"
+    - "7687:7687"
+    environment:
+      - NEO4J_PLUGINS=["apoc"]
+      - NEO4J_dbms_security_procedures_unrestricted=algo.*,apoc.*
+      - NEO4J_apoc_export_file_enabled=true
+      - NEO4J_apoc_import_file_enabled=true
+      - NEO4J_apoc_import_file_use__neo4j__config=false
+      - NEO4J_apoc_export_file_use__neo4j__config=false
+      - NEO4J_apoc_trigger_enabled=true
+      - NEO4J_dbms_directories_run=/run
+
+    volumes:                  
+    - ./data/neo4j/data:/data
+    - ./data/neo4j/backup:/backup
+    - ./data/neo4j/plugins:/plugins
+  # natsmonitor:
+  #   depends_on:
+  #     - nats
+  #   image: piotrpersona/nats-streaming-ui:latest
+  #   environment:
+  #     STAN_URL: http://nats:4222
+  #     STAN_MONITOR_URL: http://nats:8222 
+  #     STAN_CLUSTER: JSC
+  #   ports:
+  #     - 8282:8282
+  # superset:
+  #   container_name: superset
+  #   image: apache/superset
+  #   volumes:
+  #     - ./superset_config.py:/app/superset_config.py
+  #     - ./data/superset/postgres_data:/app/postgresql/data
+  #     - ./data/superset/charts:/app/superset/assets/charts
+  #     - ./data/superset/dashboards:/app/superset/assets/dashboards
+  #   environment:
+  #     SUPERSET_SECRET_KEY: admin
+  #     ENABLE_TEMPLATE_PROCESSING: True
+  #   ports:
+  #     - 8088:8088
+volumes:
+  pmm-client-data:

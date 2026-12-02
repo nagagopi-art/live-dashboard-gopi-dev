@@ -1,0 +1,1625 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Support Tickets — Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0A0F1C; --bg2:#0E162A; --card:#121E38; --card-hi:#172747;
+    --line:#283659; --border:#243254;
+    --txt:#F0F4FB; --txt-d:#D4DCEC; --sub:#94A3B8; --dim:#5A6884;
+    --shadow:0 4px 14px rgba(0,0,0,.35);
+    --green:#22C55E; --red:#EF4444; --orange:#F59E0B; --blue:#3B82F6;
+    --accent:#3DA9FC; --purple:#A855F7;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  body{
+    background:radial-gradient(900px 600px at 0% -100px,#15244A 0%,transparent 60%),var(--bg);
+    color:var(--txt); font-family:'Inter','Segoe UI',-apple-system,sans-serif;
+    font-size:14px; line-height:1.5; -webkit-font-smoothing:antialiased; min-height:100vh;
+  }
+  .page{ max-width:1500px; margin:0 auto; padding:26px 22px 56px; }
+
+  /* Header */
+  .top{ display:flex; align-items:flex-end; justify-content:space-between; gap:14px; flex-wrap:wrap; }
+  h1{ font-size:32px; font-weight:800; letter-spacing:.2px; }
+  h1 .pipe{ color:var(--sub); margin:0 10px; font-weight:600; }
+  h1 .light{ color:var(--txt); font-weight:600; }
+  .meta{ color:var(--sub); font-size:13px; margin-top:6px; }
+  .meta .live{ display:inline-flex; align-items:center; gap:6px; color:var(--green); font-weight:600; }
+  .meta .live::before{ content:''; width:8px; height:8px; border-radius:50%; background:var(--green); box-shadow:0 0 8px var(--green); animation:pulse 1.6s infinite; }
+  @keyframes pulse{ 0%,100%{opacity:1} 50%{opacity:.5} }
+  .btn{ background:var(--card); border:1px solid var(--border); color:var(--txt); padding:8px 14px; border-radius:10px; font-size:13px; font-weight:600; cursor:pointer; }
+  .btn:hover{ background:var(--card-hi); }
+
+  /* KPI strip */
+  .kpis{ display:grid; grid-template-columns: 130px 130px 1.1fr 1.1fr 1.1fr 2.6fr; gap:12px; margin:22px 0 28px; }
+  @media (max-width:1100px){ .kpis{ grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width:640px) { .kpis{ grid-template-columns: 1fr 1fr; } }
+  .kpi{ background:linear-gradient(180deg,var(--card-hi),var(--card)); border:1px solid var(--border);
+        border-radius:14px; padding:14px 16px 14px; position:relative; overflow:hidden; box-shadow:var(--shadow); }
+  .kpi::after{ content:''; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--kpi-c); }
+  .kpi .lbl{ font-size:10.5px; font-weight:700; color:var(--sub); letter-spacing:.7px; text-transform:uppercase; }
+  .kpi .num{ font-size:30px; font-weight:800; color:var(--kpi-c); line-height:1; margin-top:6px; }
+  .kpi .sub{ font-size:11px; color:var(--sub); margin-top:6px; }
+
+  /* Sub-headers inside Active / Critical / Normal */
+  .kpi.split{ padding:12px 14px; }
+  .kpi.split .row{ display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:6px; margin-top:8px; }
+  .kpi.split .col{ text-align:center; padding:6px 4px 4px; background:rgba(255,255,255,0.02); border-radius:8px; }
+  .kpi.split .col .h{ font-size:9.5px; font-weight:800; color:var(--sub); letter-spacing:.6px; text-transform:uppercase; }
+  .kpi.split .col .n{ font-size:22px; font-weight:800; margin-top:2px; line-height:1; }
+  .kpi.split .col.o .n{ color:var(--red); }
+  .kpi.split .col.a .n{ color:var(--orange); }
+  .kpi.split .col.p .n{ color:var(--blue); }
+  .kpi.split .col.d .n{ color:var(--purple); }
+  .kpi.split .total{ display:flex; justify-content:space-between; align-items:baseline; }
+  .kpi.split .total .grand{ font-size:24px; font-weight:800; color:var(--kpi-c); }
+
+  /* Throughput KPI tile (replaces the old Aged · Active tile) */
+  .kpi.flow{ position:relative; }
+  .kpi.flow .vs-prior{ position:absolute; top:10px; right:14px; font-size:10px; color:var(--sub); font-weight:600; }
+  .kpi.flow .row{ display:grid; gap:6px; margin-top:8px; grid-template-columns:1fr 1fr 1fr 1fr; }
+  .kpi.flow .col{ text-align:left; padding:6px 8px 4px; background:rgba(255,255,255,0.02); border-radius:8px; border:1px solid var(--border); }
+  .kpi.flow .col .h{ font-size:9px; font-weight:800; color:var(--sub); letter-spacing:.6px; text-transform:uppercase; }
+  .kpi.flow .col .n{ font-size:22px; font-weight:800; margin-top:2px; line-height:1; }
+  .kpi.flow .col .sub{ font-size:9.5px; color:var(--sub); margin-top:3px; }
+  .kpi.flow .col.closed-7d{ border-color:rgba(34,197,94,0.30); background:rgba(34,197,94,0.05); }
+
+  /* Section */
+  .section{ margin-bottom:24px; }
+  .section-head{ display:flex; align-items:baseline; justify-content:space-between; margin:0 6px 12px; gap:10px; flex-wrap:wrap; }
+  .section-title{ font-size:18px; font-weight:800; letter-spacing:.2px; display:flex; align-items:baseline; gap:10px; }
+  .section-title .tag{ font-size:11px; font-weight:800; padding:3px 10px; border-radius:999px; background:var(--bg2); color:var(--sub); letter-spacing:.6px; border:1px solid var(--border); }
+  .section-title .tag.warn{ color:#FCA5A5; border-color:rgba(239,68,68,.4); background:rgba(239,68,68,.08); }
+  .section-title .tag.up{ color:#FCA5A5; border-color:rgba(239,68,68,.4); background:rgba(239,68,68,.10); }
+  .section-title .tag.down{ color:#86EFAC; border-color:rgba(34,197,94,.4); background:rgba(34,197,94,.08); }
+  .section-sub{ font-size:12px; color:var(--sub); }
+
+  .panel{ background:linear-gradient(180deg,var(--card-hi),var(--card)); border:1px solid var(--border); border-radius:16px; padding:16px 18px 14px; box-shadow:var(--shadow); }
+  .chart-wrap{ position:relative; width:100%; height:300px; }
+  .chart-wrap.tall{ height:420px; }
+  .chart-wrap.short{ height:240px; }
+
+  .grid-2{ display:grid; grid-template-columns:1fr 1fr; gap:14px; align-items:stretch; }
+  .grid-2 > *{ display:flex; flex-direction:column; min-width:0; }
+  .grid-2 > * .panel{ flex:1; display:flex; flex-direction:column; }
+  .grid-2 > * .panel > .chart-wrap{ flex:1; min-height:0; }
+  @media (max-width:1000px){ .grid-2{ grid-template-columns:1fr; } }
+
+  /* Aging Cohort tiles */
+  .cohort{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:14px; }
+  .ctile{ border:1.5px solid var(--ctc); border-radius:12px; padding:10px 12px; background:rgba(255,255,255,0.02); }
+  .ctile .lbl{ font-size:10px; font-weight:800; color:var(--ctc); letter-spacing:.6px; text-transform:uppercase; }
+  .ctile .n{ font-size:24px; font-weight:800; color:var(--ctc); line-height:1; margin-top:4px; }
+  .ctile .sub{ font-size:10.5px; color:var(--sub); margin-top:4px; }
+
+  /* Legend */
+  .legend{ display:flex; flex-wrap:wrap; gap:14px; font-size:11.5px; color:var(--sub); align-items:center; }
+  .legend .item{ display:inline-flex; align-items:center; gap:6px; font-weight:700; }
+  .legend .item .sw{ width:11px; height:11px; border-radius:3px; }
+
+  /* Tabs */
+  .tabs{ display:flex; gap:4px; background:var(--bg2); padding:4px; border-radius:10px; border:1px solid var(--border); }
+  .tabs .tab{ padding:7px 14px; border-radius:8px; font-size:12.5px; font-weight:700; color:var(--sub); cursor:pointer; }
+  .tabs .tab.active{ background:var(--accent); color:#0A0F1C; }
+  .tabs .tab:hover:not(.active){ background:var(--card-hi); color:var(--txt); }
+
+  /* Treemap (Category × Assignee, colored by product) */
+  .treemap{ display:flex; gap:6px; width:100%; min-height:420px; }
+  /* min-width keeps narrow categories (e.g. "Documentation" with 2 active) wide enough
+     to actually show assignee names — without this they squeeze to ~1% width and labels
+     truncate to "A", "S". */
+  .tm-cat{ display:flex; flex-direction:column; min-width:90px; }
+  .tm-cat .tm-head{ padding:6px 8px 8px; border-bottom:1px solid var(--border); margin-bottom:6px; }
+  .tm-cat .tm-head .ct{ font-size:13px; font-weight:800; color:var(--txt); letter-spacing:.2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tm-cat .tm-head .cn{ font-size:11px; color:var(--sub); font-weight:700; margin-top:2px; }
+  .tm-cells{ flex:1; display:flex; flex-direction:column; gap:3px; min-height:0; }
+  .tm-cell{ flex-grow:var(--w,1); flex-basis:0; min-height:30px; border-radius:5px; padding:5px 7px;
+            display:flex; flex-direction:column; justify-content:center; align-items:center; gap:3px;
+            border:1px solid rgba(0,0,0,0.25); position:relative; overflow:hidden; cursor:default; }
+  .tm-cell .tm-name{ font-size:13px; font-weight:800; color:#F0F4FB; line-height:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; text-shadow:0 1px 2px rgba(0,0,0,0.4); }
+  .tm-cell .tm-count{ font-size:10px; font-weight:800; background:rgba(0,0,0,0.35); color:#fff; padding:1px 6px; border-radius:999px; line-height:1.2; }
+  /* Tiny + micro cells use inline (row) layout so name + count fit in ~22px height —
+     prevents the name from being clipped when a column has one dominant cell that
+     squeezes smaller siblings (e.g. Pavan's 6 next to Arun's 91 in the Bug column).
+     justify-content:center keeps name and count clustered together regardless of how
+     wide the column is — they don't drift to opposite edges in wide columns. */
+  .tm-cell.tiny{ flex-direction:row; justify-content:center; align-items:center; gap:8px; padding:3px 7px; min-height:22px; }
+  .tm-cell.tiny .tm-name{ font-size:11px; text-align:center; flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+  .tm-cell.tiny .tm-count{ font-size:9.5px; padding:0 5px; flex:0 0 auto; }
+  .tm-cell.micro{ flex-direction:row; justify-content:center; align-items:center; gap:6px; padding:2px 6px; min-height:18px; }
+  .tm-cell.micro .tm-name{ font-size:10px; text-align:center; flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+  .tm-cell.micro .tm-count{ font-size:9px; padding:0 4px; flex:0 0 auto; }
+
+  /* SLA / Estimation HTML row list */
+  .scorelist{ display:flex; flex-direction:column; gap:8px; }
+  .scorerow{ display:grid; grid-template-columns: 110px 1fr 110px; gap:12px; align-items:center; padding:6px 0; }
+  .scorerow .name{ font-weight:800; font-size:13px; color:var(--txt); }
+  .scorerow .bar{ position:relative; height:18px; background:rgba(40,54,89,0.5); border-radius:6px; overflow:hidden; display:flex; }
+  .scorerow .bar .g{ background:var(--green); display:flex; align-items:center; justify-content:center; color:white; font-weight:800; font-size:11px; min-width:0; }
+  .scorerow .bar .r{ background:var(--red);   display:flex; align-items:center; justify-content:center; color:white; font-weight:800; font-size:11px; min-width:0; }
+  .scorerow .right{ text-align:right; font-size:12px; color:var(--sub); }
+  .scorerow .right b{ color:var(--txt); font-weight:800; }
+  .scorerow .right .pct{ color:var(--accent); font-weight:800; margin-left:4px; }
+
+  /* Cat × Assignee grid */
+  .matrix{ overflow-x:auto; padding-bottom:6px; }
+  .matrix table{ border-collapse:separate; border-spacing:0; min-width:100%; }
+  .matrix th, .matrix td{ padding:8px 10px; text-align:center; }
+  .matrix th{ font-size:10.5px; font-weight:800; color:var(--sub); letter-spacing:.6px; text-transform:uppercase; border-bottom:1px solid var(--border); }
+  .matrix td{ border-bottom:1px dashed var(--line); }
+  .matrix .name{ text-align:left; font-weight:800; color:var(--txt); font-size:13px; }
+  .matrix .total-row td{ border-top:1px solid var(--border); border-bottom:none; font-weight:800; background:rgba(255,255,255,0.03); }
+  .matrix .total-col{ background:rgba(255,255,255,0.04); font-weight:800; }
+  .cell{ display:inline-flex; gap:4px; }
+  .cell .pill{ display:inline-flex; align-items:center; padding:2px 7px; border-radius:999px; font-size:10.5px; font-weight:800; color:white; min-width:22px; justify-content:center; }
+  .cell .pill.o{ background:var(--red); }
+  .cell .pill.a{ background:var(--orange); }
+  .cell .pill.p{ background:var(--blue); }
+  .cell .pill.d{ background:var(--purple); }
+  .cell .empty{ color:var(--dim); font-size:11px; }
+
+  .loader{ text-align:center; padding:50px 20px; color:var(--sub); }
+  .loader .spinner{ display:inline-block; width:36px; height:36px; border:3px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:spin .8s linear infinite; margin-bottom:12px; }
+  @keyframes spin{ to { transform:rotate(360deg); } }
+  .err{ background:rgba(239,68,68,.10); border:1px solid rgba(239,68,68,.30); padding:16px 18px; border-radius:12px; color:#FCA5A5; }
+
+  .foot{ text-align:center; color:var(--sub); font-size:11.5px; margin-top:24px; font-style:italic; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="top">
+    <div>
+      <h1>Support Tickets</h1>
+      <div class="meta">
+        <span id="dateLine">…</span> &nbsp;·&nbsp;
+        <span class="live">Live</span> &nbsp;·&nbsp;
+        fetched <span id="fetchedLine">…</span>
+      </div>
+    </div>
+    <button class="btn" id="refreshBtn">↻ Refresh</button>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div id="content">
+    <div class="loader"><div class="spinner"></div>Loading live data from NextVue …</div>
+  </div>
+
+</div>
+
+<script>
+window.EMBEDDED_REPORT = __EMBEDDED_REPORT_JSON__;
+const API = 'https://dev-api.nextvue.io/api/support/getSupportTickets?';
+const NAME_MAP = {
+  'raja reddy ax':'Raja','raja':'Raja',
+  'arun sir ax':'Arun','arun':'Arun',
+  'sridhar':'Sridhar',
+  'satyasri':'Satya Sri','satya sri':'Satya Sri'
+};
+const canon = n => {
+  if (!n) return null;
+  const k = (n||'').trim().toLowerCase();
+  return NAME_MAP[k] || (n||'').trim();
+};
+// getSupportTickets() prettifies raw 'developer_closed' → 'Assignee Closed' before it reaches here.
+const sk = s => s === 'open' ? 'o' : s === 'acknowledged' ? 'a' : s === 'inprogress' ? 'p' : s === 'Assignee Closed' ? 'd' : 'c';
+const ACTIVE = new Set(['open','acknowledged','inprogress','Assignee Closed']);
+
+const COL = {
+  red:'#EF4444', orange:'#F59E0B', blue:'#3B82F6', green:'#22C55E',
+  accent:'#3DA9FC', purple:'#A855F7',
+  txt:'#F0F4FB', sub:'#94A3B8', grid:'rgba(40,54,89,.45)'
+};
+
+Chart.defaults.font.family = "'Inter','Segoe UI',sans-serif";
+Chart.defaults.color = COL.sub;
+Chart.defaults.borderColor = COL.grid;
+
+const istShift = ms => ms + (5*60+30)*60*1000;
+function istDateKey(t){
+  const d = new Date(istShift(new Date(t).getTime()));
+  return `${d.getUTCFullYear()}-${(d.getUTCMonth()+1).toString().padStart(2,'0')}-${d.getUTCDate().toString().padStart(2,'0')}`;
+}
+function fmtDate(s){ return new Date(s).toLocaleDateString('en-US',{weekday:'long',day:'2-digit',month:'long',year:'numeric'}); }
+function fmtTime(s){ return new Date(s).toLocaleString('en-US',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:false}); }
+function fmtShortDate(s){ return new Date(s).toLocaleDateString('en-US',{day:'2-digit',month:'short'}); }
+
+/* =================== ANALYTICS =================== */
+function compute(raw){
+  const T = raw;
+  const NOW = Date.now();
+  const cP = T.filter(t => t.priority === 'CRITICAL');
+  const nP = T.filter(t => t.priority === 'NORMAL');
+
+  const kpi = {
+    total: T.length, closed: T.filter(t=>t.status==='closed').length,
+    activeO: T.filter(t=>t.status==='open').length,
+    activeA: T.filter(t=>t.status==='acknowledged').length,
+    activeP: T.filter(t=>t.status==='inprogress').length,
+    activeD: T.filter(t=>t.status==='Assignee Closed').length,
+    critO: cP.filter(t=>t.status==='open').length,
+    critA: cP.filter(t=>t.status==='acknowledged').length,
+    critP: cP.filter(t=>t.status==='inprogress').length,
+    critD: cP.filter(t=>t.status==='Assignee Closed').length,
+    normO: nP.filter(t=>t.status==='open').length,
+    normA: nP.filter(t=>t.status==='acknowledged').length,
+    normP: nP.filter(t=>t.status==='inprogress').length,
+    normD: nP.filter(t=>t.status==='Assignee Closed').length,
+    agedOver1:  T.filter(t => ACTIVE.has(t.status) && (NOW - new Date(t.raised_at).getTime())/86400000 >= 1 ).length,
+    agedOver7:  T.filter(t => ACTIVE.has(t.status) && (NOW - new Date(t.raised_at).getTime())/86400000 >= 7 ).length,
+    agedOver14: T.filter(t => ACTIVE.has(t.status) && (NOW - new Date(t.raised_at).getTime())/86400000 >= 14).length,
+  };
+  kpi.active = kpi.activeO + kpi.activeA + kpi.activeP + kpi.activeD;
+  kpi.crit   = kpi.critO + kpi.critA + kpi.critP + kpi.critD;
+  kpi.norm   = kpi.normO + kpi.normA + kpi.normP + kpi.normD;
+
+  /* ---- Daily Trend (last 30 days IST) ---- */
+  const todayMs = istShift(NOW);
+  const todayD  = new Date(todayMs);
+  const days = [];
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date(Date.UTC(todayD.getUTCFullYear(), todayD.getUTCMonth(), todayD.getUTCDate() - i));
+    const key = `${d.getUTCFullYear()}-${(d.getUTCMonth()+1).toString().padStart(2,'0')}-${d.getUTCDate().toString().padStart(2,'0')}`;
+    days.push(key);
+  }
+  // For each day: created (raised that day), closed (updated_at on that day AND status=closed),
+  // backlog = cumulative created up to EOD minus cumulative closed up to EOD
+  const createdByDay = {}, closedByDay = {};
+  for (const t of T) {
+    if (t.raised_at) { const k = istDateKey(t.raised_at); createdByDay[k] = (createdByDay[k]||0)+1; }
+    if (t.status === 'closed' && t.updated_at) { const k = istDateKey(t.updated_at); closedByDay[k] = (closedByDay[k]||0)+1; }
+  }
+  let cumC = 0, cumX = 0;
+  // first sum created/closed BEFORE the 30-day window
+  const firstKey = days[0];
+  for (const t of T) {
+    if (t.raised_at && istDateKey(t.raised_at) < firstKey) cumC++;
+    if (t.status === 'closed' && t.updated_at && istDateKey(t.updated_at) < firstKey) cumX++;
+  }
+  const trend = days.map(k => {
+    const cr = createdByDay[k] || 0;
+    const cl = closedByDay[k] || 0;
+    cumC += cr; cumX += cl;
+    return { date: k, created: cr, closed: cl, backlog: cumC - cumX };
+  });
+  const backlogStart = trend[0].backlog;
+  const backlogEnd   = trend[trend.length-1].backlog;
+  const backlogDelta = backlogEnd - backlogStart;
+
+  /* ---- Aging Cohort: 4 buckets with new/ack/inprog split ---- */
+  const cohort = {
+    '0-1 day':  {o:0, a:0, p:0, d:0, total:0, lbl:'Healthy', c:COL.green},
+    '1-3 days': {o:0, a:0, p:0, d:0, total:0, lbl:'Watch list', c:COL.orange},
+    '3-7 days': {o:0, a:0, p:0, d:0, total:0, lbl:'At risk', c:'#FBBF24'},
+    '> 7 days': {o:0, a:0, p:0, d:0, total:0, lbl:'Breach', c:COL.red},
+  };
+  const cohortKeys = ['0-1 day','1-3 days','3-7 days','> 7 days'];
+  for (const t of T) {
+    if (!ACTIVE.has(t.status)) continue;
+    const days = (NOW - new Date(t.raised_at).getTime()) / 86400000;
+    const k = days<1 ? '0-1 day' : days<3 ? '1-3 days' : days<7 ? '3-7 days' : '> 7 days';
+    const sf = sk(t.status);
+    cohort[k][sf]++; cohort[k].total++;
+  }
+
+  /* ---- Product Type breakdown (O/A/P) ---- */
+  const ptMap = {};
+  for (const t of T) {
+    if (!ACTIVE.has(t.status)) continue;
+    let pt = (t.device_type||'Unspecified').trim();
+    if (pt === 'FeederSW, FeederHW') pt = 'FeederSW+HW';
+    if (!ptMap[pt]) ptMap[pt] = {o:0,a:0,p:0,d:0,total:0};
+    ptMap[pt][sk(t.status)]++;
+    ptMap[pt].total++;
+  }
+  const pts = Object.entries(ptMap).map(([n,v])=>({name:n, ...v})).sort((a,b)=>b.total-a.total);
+
+  /* ---- Category × Assignee grid ---- */
+  const cats = [...new Set(T.filter(t=>ACTIVE.has(t.status)).map(t=>t.category))];
+  // Order cats by total active
+  const catTotals = {};
+  for (const t of T) {
+    if (!ACTIVE.has(t.status)) continue;
+    catTotals[t.category] = (catTotals[t.category]||0)+1;
+  }
+  cats.sort((a,b)=> (catTotals[b]||0) - (catTotals[a]||0));
+  // For each developer, per-cat counts.
+  // Tickets without any assignees are bucketed under "Unassigned" so matrix/treemap
+  // totals reconcile with KPI active (otherwise they get silently dropped).
+  const devCatMap = {};
+  const addToDev = (dev, cat, sf) => {
+    if (!devCatMap[dev]) devCatMap[dev] = {total:0};
+    if (!devCatMap[dev][cat]) devCatMap[dev][cat] = {o:0,a:0,p:0,d:0,total:0};
+    devCatMap[dev][cat][sf]++;
+    devCatMap[dev][cat].total++;
+    devCatMap[dev].total++;
+  };
+  for (const t of T) {
+    if (!ACTIVE.has(t.status)) continue;
+    const sf = sk(t.status);
+    const devs = new Set();
+    for (const a of (t.assignees||[])) {
+      const dev = canon(a && a.user_name);
+      if (dev) devs.add(dev);
+    }
+    if (devs.size === 0) {
+      addToDev('Unassigned', t.category, sf);
+    } else {
+      for (const dev of devs) addToDev(dev, t.category, sf);
+    }
+  }
+  const matrix = {
+    cats,
+    devs: Object.entries(devCatMap).map(([n,v])=>({name:n, total:v.total, cells: v}))
+                .sort((a,b)=>b.total-a.total)
+  };
+
+  // CRITICAL-only variant of the matrix above.
+  const critCats = [...new Set(T.filter(t=>ACTIVE.has(t.status) && t.priority==='CRITICAL').map(t=>t.category))];
+  const critCatTotals = {};
+  for (const t of T) {
+    if (!ACTIVE.has(t.status) || t.priority !== 'CRITICAL') continue;
+    critCatTotals[t.category] = (critCatTotals[t.category]||0)+1;
+  }
+  critCats.sort((a,b)=> (critCatTotals[b]||0) - (critCatTotals[a]||0));
+  const critDevCatMap = {};
+  const addToCritDev = (dev, cat, sf) => {
+    if (!critDevCatMap[dev]) critDevCatMap[dev] = {total:0};
+    if (!critDevCatMap[dev][cat]) critDevCatMap[dev][cat] = {o:0,a:0,p:0,d:0,total:0};
+    critDevCatMap[dev][cat][sf]++;
+    critDevCatMap[dev][cat].total++;
+    critDevCatMap[dev].total++;
+  };
+  for (const t of T) {
+    if (!ACTIVE.has(t.status) || t.priority !== 'CRITICAL') continue;
+    const sf = sk(t.status);
+    const devs = new Set();
+    for (const a of (t.assignees||[])) {
+      const dev = canon(a && a.user_name);
+      if (dev) devs.add(dev);
+    }
+    if (devs.size === 0) {
+      addToCritDev('Unassigned', t.category, sf);
+    } else {
+      for (const dev of devs) addToCritDev(dev, t.category, sf);
+    }
+  }
+  const matrixCritical = {
+    cats: critCats,
+    devs: Object.entries(critDevCatMap).map(([n,v])=>({name:n, total:v.total, cells: v}))
+                .sort((a,b)=>b.total-a.total)
+  };
+
+  // SUPER CRITICAL-only variant of the matrix above.
+  const scCats = [...new Set(T.filter(t=>ACTIVE.has(t.status) && t.priority==='SUPER CRITICAL').map(t=>t.category))];
+  const scCatTotals = {};
+  for (const t of T) {
+    if (!ACTIVE.has(t.status) || t.priority !== 'SUPER CRITICAL') continue;
+    scCatTotals[t.category] = (scCatTotals[t.category]||0)+1;
+  }
+  scCats.sort((a,b)=> (scCatTotals[b]||0) - (scCatTotals[a]||0));
+  const scDevCatMap = {};
+  const addToScDev = (dev, cat, sf) => {
+    if (!scDevCatMap[dev]) scDevCatMap[dev] = {total:0};
+    if (!scDevCatMap[dev][cat]) scDevCatMap[dev][cat] = {o:0,a:0,p:0,d:0,total:0};
+    scDevCatMap[dev][cat][sf]++;
+    scDevCatMap[dev][cat].total++;
+    scDevCatMap[dev].total++;
+  };
+  for (const t of T) {
+    if (!ACTIVE.has(t.status) || t.priority !== 'SUPER CRITICAL') continue;
+    const sf = sk(t.status);
+    const devs = new Set();
+    for (const a of (t.assignees||[])) {
+      const dev = canon(a && a.user_name);
+      if (dev) devs.add(dev);
+    }
+    if (devs.size === 0) {
+      addToScDev('Unassigned', t.category, sf);
+    } else {
+      for (const dev of devs) addToScDev(dev, t.category, sf);
+    }
+  }
+  const matrixSuperCritical = {
+    cats: scCats,
+    devs: Object.entries(scDevCatMap).map(([n,v])=>({name:n, total:v.total, cells: v}))
+                .sort((a,b)=>b.total-a.total)
+  };
+
+  /* ---- Estimation vs Actual — closed tickets with an estimation_date.
+     onTime = closed_date (IST calendar date) <= estimation_date.
+     closed_date comes from MIN(support_status_history.changed_at) where new_status='closed'.
+     estDateKey formats DATE values via IST so the calendar date is correct regardless of
+     server / browser TZ (pg-node parses DATE at local-midnight). */
+  const IST_DATE_FMT = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric', month: '2-digit', day: '2-digit',
+  });
+  const formatIstDate = (d) => {
+    const parts = IST_DATE_FMT.formatToParts(d);
+    const map = {};
+    for (const p of parts) map[p.type] = p.value;
+    return `${map.year}-${map.month}-${map.day}`;
+  };
+  const estDateKey = (val) => {
+    if (!val) return null;
+    if (typeof val === 'string' && !val.includes('T')) return val.slice(0,10);
+    return formatIstDate(new Date(val));
+  };
+  const estByDev = {};
+  for (const t of T) {
+    if (t.status !== 'closed') continue;
+    if (!t.estimation_date || !t.closed_date) continue;
+    const ek = estDateKey(t.estimation_date);
+    const closedKey = istDateKey(t.closed_date);
+    if (!ek || !closedKey) continue;
+    const onTime = closedKey <= ek;
+    for (const a of (t.assignees||[])) {
+      const dev = canon(a.user_name);
+      if (!dev) continue;
+      if (!estByDev[dev]) estByDev[dev] = {onTime:0, late:0, total:0};
+      estByDev[dev].total++;
+      if (onTime) estByDev[dev].onTime++; else estByDev[dev].late++;
+    }
+  }
+  const estimation = Object.entries(estByDev).map(([n,v])=>({
+    name:n, ...v, rate: v.total ? +((v.onTime/v.total)*100).toFixed(1) : 0
+  })).sort((a,b)=>(b.rate - a.rate) || (b.total - a.total));
+  const estG = { onTime: estimation.reduce((s,d)=>s+d.onTime,0), total: estimation.reduce((s,d)=>s+d.total,0) };
+  estG.late = estG.total - estG.onTime;
+  estG.rate = estG.total ? +((estG.onTime/estG.total)*100).toFixed(1) : 0;
+
+  /* ---- Resolution SLA (close-time) ----
+     SUPER CRITICAL : close within 3h of raised_at (flat, every day).
+     CRITICAL       : close within 24h of raised_at, but if the deadline lands
+                      on a Sunday in IST it is pushed +24h (Sunday non-working).
+     Open tickets past deadline count as breached; still-within-deadline excluded. */
+  const nowMs = Date.now();
+  // Scope the resolution panels to the last 2 work-weeks (prior Monday 00:00
+  // IST → now), matching the weekly comparison panels. A ticket counts if it
+  // was raised OR closed within the window — so tickets resolved in the last 2
+  // weeks are included even when raised earlier. Sunday rolls into the
+  // just-ended Mon–Sat week.
+  const IST_OFFSET_MS = (5*60 + 30) * 60 * 1000;
+  const resWinIst = new Date(NOW + IST_OFFSET_MS);
+  const resWinToMon = resWinIst.getUTCDay() === 0 ? 6 : resWinIst.getUTCDay() - 1;
+  const resWindowStartMs = Date.UTC(
+    resWinIst.getUTCFullYear(), resWinIst.getUTCMonth(), resWinIst.getUTCDate() - resWinToMon - 7
+  ) - IST_OFFSET_MS;
+  const closeSlaByPriority = (priorityVal, slaSecs, skipSunday) => {
+    const slaMs = slaSecs * 1000;
+    const byDev = {};
+    for (const t of T) {
+      if (t.priority !== priorityVal) continue;
+      const raisedMs = new Date(t.raised_at).getTime();
+      if (!Number.isFinite(raisedMs)) continue;
+      let deadlineMs = raisedMs + slaMs;
+      if (skipSunday && new Date(istShift(deadlineMs)).getUTCDay() === 0) {
+        deadlineMs += 24*3600*1000;
+      }
+      let onTime, inWindow;
+      if (t.status === 'closed') {
+        const secs = Number(t.resolvedTime);
+        if (!Number.isFinite(secs) || secs <= 0) continue;
+        const closedAtMs = raisedMs + secs*1000;
+        onTime = closedAtMs <= deadlineMs;
+        // Closed: count if raised OR resolved within the window.
+        inWindow = raisedMs >= resWindowStartMs || closedAtMs >= resWindowStartMs;
+      } else {
+        if (nowMs <= deadlineMs) continue;
+        onTime = false;
+        inWindow = raisedMs >= resWindowStartMs;
+      }
+      if (!inWindow) continue; // outside the 2-week window
+      const devs = new Set();
+      for (const a of (t.assignees||[])) {
+        const dev = canon(a && a.user_name);
+        if (dev) devs.add(dev);
+      }
+      if (devs.size === 0) devs.add('Unassigned');
+      for (const dev of devs) {
+        if (!byDev[dev]) byDev[dev] = { name:dev, onTime:0, late:0, total:0 };
+        byDev[dev].total++;
+        if (onTime) byDev[dev].onTime++; else byDev[dev].late++;
+      }
+    }
+    const rows = Object.values(byDev).map(d => ({
+      ...d,
+      rate: d.total ? +((d.onTime/d.total)*100).toFixed(1) : 0,
+    })).sort((a,b)=>(b.rate - a.rate) || (b.total - a.total));
+    const g = {
+      onTime: rows.reduce((s,r)=>s+r.onTime,0),
+      late:   rows.reduce((s,r)=>s+r.late,  0),
+    };
+    g.total = g.onTime + g.late;
+    g.rate  = g.total ? +((g.onTime/g.total)*100).toFixed(1) : 0;
+    return { rows, g };
+  };
+  const closeSlaSuperRes = closeSlaByPriority('SUPER CRITICAL', 3*3600,  false);
+  const closeSlaCritRes  = closeSlaByPriority('CRITICAL',       24*3600, true);
+  const closeSlaSuper  = closeSlaSuperRes.rows;
+  const closeSlaSuperOverall = closeSlaSuperRes.g;
+  const closeSlaCrit   = closeSlaCritRes.rows;
+  const closeSlaCritOverall  = closeSlaCritRes.g;
+
+  /* ---- Acknowledgement SLA ----
+       • Grouped by current active assignee(s) (releaved_at IS NULL), NOT by acknowledger.
+       • Tickets with no active assignee are excluded.
+       • SUPER CRITICAL: 15 min from raised_at (every day, including Sunday).
+       • Everything else — Saturday is a working day, ONLY Sunday is weekend:
+           - 30 min during 10:00–20:00 IST on Mon–Sat;
+           - before 10:00 Mon–Sat → same-day 10:30 IST;
+           - at/after 20:00 Mon–Fri → next-day 10:30 IST;
+           - at/after 20:00 Saturday → Monday 10:30 IST (Sunday skipped);
+           - anytime Sunday → next Monday 10:30 IST.
+       • Breached: acked late OR not acked and past deadline. Pending excluded. */
+  const deadlineMs = (t) => {
+    const raisedMs = new Date(t.raised_at).getTime();
+    const istMs = istShift(raisedMs);
+    const istD = new Date(istMs);
+    const minOfDay = istD.getUTCHours()*60 + istD.getUTCMinutes();
+    if (t.priority === 'SUPER CRITICAL') return 15*60*1000;
+
+    const dow = istD.getUTCDay(); // 0=Sun, 6=Sat
+    const y=istD.getUTCFullYear(),m=istD.getUTCMonth(),d=istD.getUTCDate();
+
+    // Sunday → next Monday 10:30 IST.
+    if (dow === 0) {
+      return Date.UTC(y, m, d + 1, 10, 30, 0) - istMs;
+    }
+    // Working-day office hours → 30 min.
+    if (minOfDay >= 10*60 && minOfDay < 20*60) return 30*60*1000;
+    // Working-day before 10:00 → same-day 10:30.
+    if (minOfDay < 10*60) {
+      return Date.UTC(y, m, d, 10, 30, 0) - istMs;
+    }
+    // Working-day at/after 20:00 → next working day 10:30 (Sat → Mon, else next day).
+    const daysToNext = dow === 6 ? 2 : 1;
+    return Date.UTC(y, m, d + daysToNext, 10, 30, 0) - istMs;
+  };
+  const slaByDev = {};
+  for (const t of T) {
+    if (t.status === 'closed') continue;
+    const activeAssignees = (t.assignees || [])
+      .filter(a => a && a.user_name && !a.releaved_at)
+      .map(a => canon(a.user_name))
+      .filter(Boolean);
+    if (activeAssignees.length === 0) continue;
+
+    const dl = deadlineMs(t);
+    const ackMs = t.acknowledgedTime != null ? Number(t.acknowledgedTime) * 1000 : null;
+    let onTime = false, breached = false;
+    if (ackMs != null) {
+      if (ackMs <= dl) onTime = true; else breached = true;
+    } else if ((Date.now() - new Date(t.raised_at).getTime()) > dl) {
+      breached = true;
+    }
+    if (!onTime && !breached) continue; // pending — exclude
+
+    const isCritical = t.priority === 'SUPER CRITICAL';
+    for (const dev of new Set(activeAssignees)) {
+      if (!slaByDev[dev]) slaByDev[dev] = {
+        critical: { total:0, onTime:0, late:0 },
+        normal:   { total:0, onTime:0, late:0 },
+        _t: [],
+      };
+      const b = isCritical ? slaByDev[dev].critical : slaByDev[dev].normal;
+      b.total++;
+      if (onTime) b.onTime++;
+      if (breached) b.late++;
+      if (ackMs != null) slaByDev[dev]._t.push(ackMs / 60000);
+    }
+  }
+  const sla = Object.entries(slaByDev).map(([n,v])=>{
+    const total  = v.critical.total  + v.normal.total;
+    const onTime = v.critical.onTime + v.normal.onTime;
+    const late   = v.critical.late   + v.normal.late;
+    const pct    = (a,b) => b ? +((a/b)*100).toFixed(1) : 0;
+    return {
+      name:n, onTime, late, total,
+      compliance: pct(onTime, total),
+      avgAckHr: v._t.length ? +(v._t.reduce((s,x)=>s+x,0)/v._t.length/60).toFixed(1) : 0,
+      critical: { ...v.critical, compliance: pct(v.critical.onTime, v.critical.total) },
+      normal:   { ...v.normal,   compliance: pct(v.normal.onTime,   v.normal.total)   },
+    };
+  }).sort((a,b)=>(b.compliance - a.compliance) || (b.total - a.total));
+  const slaG = {
+    onTime: sla.reduce((s,d)=>s+d.onTime,0),
+    late:   sla.reduce((s,d)=>s+d.late,0)
+  };
+  slaG.total = slaG.onTime + slaG.late;
+  slaG.compliance = slaG.total ? +((slaG.onTime/slaG.total)*100).toFixed(1) : 0;
+
+  /* ---- Heatmap: per-day × 4-hour block, IST, last 14 days ---- */
+  const HOUR_BLOCKS = ['00-04','04-08','08-12','12-16','16-20','20-24'];
+  const dayKeys = []; // last 14 day keys (oldest first)
+  const todayIst = new Date(istShift(NOW));
+  for (let i = 13; i >= 0; i--) {
+    const d = new Date(Date.UTC(todayIst.getUTCFullYear(), todayIst.getUTCMonth(), todayIst.getUTCDate() - i));
+    const key = `${d.getUTCFullYear()}-${(d.getUTCMonth()+1).toString().padStart(2,'0')}-${d.getUTCDate().toString().padStart(2,'0')}`;
+    dayKeys.push(key);
+  }
+  const heat = {};
+  for (const k of dayKeys) heat[k] = HOUR_BLOCKS.map(()=>0);
+  for (const t of T) {
+    const tms = new Date(t.raised_at).getTime();
+    const istMs = istShift(tms);
+    const d = new Date(istMs);
+    const key = `${d.getUTCFullYear()}-${(d.getUTCMonth()+1).toString().padStart(2,'0')}-${d.getUTCDate().toString().padStart(2,'0')}`;
+    if (!(key in heat)) continue;
+    const block = Math.floor(d.getUTCHours() / 4);
+    heat[key][block]++;
+  }
+  let heatMax = 0;
+  for (const k of dayKeys) for (const v of heat[k]) if (v > heatMax) heatMax = v;
+
+  /* ---- Treemap: Category × Assignee, sized by count, with Product (device_type) per ticket ---- */
+  // Build per (category, dev) → { total, byProduct: {prod: count} }
+  // Unassigned tickets fall under dev='Unassigned' so the treemap total matches KPI active.
+  const tmCells = {};
+  for (const t of T) {
+    if (!ACTIVE.has(t.status)) continue;
+    let prod = (t.device_type || 'Unspecified').trim();
+    if (prod === 'FeederSW, FeederHW') prod = 'FeederSW+HW';
+    const cat = t.category;
+    const devs = new Set();
+    for (const a of (t.assignees||[])) {
+      const dev = canon(a && a.user_name);
+      if (dev) devs.add(dev);
+    }
+    const targets = devs.size === 0 ? ['Unassigned'] : [...devs];
+    for (const dev of targets) {
+      const key = cat + '||' + dev;
+      if (!tmCells[key]) tmCells[key] = { cat, dev, total:0, byProduct:{} };
+      tmCells[key].total++;
+      tmCells[key].byProduct[prod] = (tmCells[key].byProduct[prod]||0) + 1;
+    }
+  }
+  // Group cells by category, sort cells per category by total desc
+  const tmByCat = {};
+  for (const c of cats) tmByCat[c] = [];
+  for (const k in tmCells) {
+    const cell = tmCells[k];
+    if (!tmByCat[cell.cat]) tmByCat[cell.cat] = [];
+    // Dominant product = product with max count in this cell
+    let domP = null, domN = -1;
+    for (const p in cell.byProduct) {
+      if (cell.byProduct[p] > domN) { domN = cell.byProduct[p]; domP = p; }
+    }
+    cell.dominant = domP;
+    tmByCat[cell.cat].push(cell);
+  }
+  for (const c in tmByCat) tmByCat[c].sort((a,b)=>b.total-a.total);
+  // Category totals
+  const tmCatTotals = {};
+  for (const c of cats) tmCatTotals[c] = (tmByCat[c]||[]).reduce((s,x)=>s+x.total, 0);
+  const treemap = { cats, byCat: tmByCat, catTotals: tmCatTotals };
+
+  /* ---- Farms / Customers: try multiple common field names ---- */
+  const farmCounts = {};
+  for (const t of T) {
+    if (!ACTIVE.has(t.status)) continue;
+    // Try field names in order of likelihood
+    let farm = t.farm || t.farm_name || t.customer || t.customer_name ||
+               t.account || t.account_name || t.client || t.client_name ||
+               t.site || t.site_name || t.organization || t.org_name || t.tenant || null;
+    if (!farm && t.user) farm = t.user.farm || t.user.organization || t.user.account_name || null;
+    if (!farm && t.reporter) farm = (typeof t.reporter === 'string') ? t.reporter : (t.reporter.farm || t.reporter.organization || t.reporter.user_name);
+    if (!farm) farm = 'Unspecified';
+    farm = String(farm).trim();
+    if (!farmCounts[farm]) farmCounts[farm] = { name:farm, o:0, a:0, p:0, d:0, total:0 };
+    farmCounts[farm][sk(t.status)]++;
+    farmCounts[farm].total++;
+  }
+  const farms = Object.values(farmCounts).sort((a,b)=>b.total-a.total);
+
+  return { kpi, trend, backlogDelta, cohort, cohortKeys, pts, matrix, matrixCritical, matrixSuperCritical, treemap, farms, estimation, estG, closeSlaSuper, closeSlaSuperOverall, closeSlaCrit, closeSlaCritOverall, sla, slaG, heat, heatMax, dayKeys, HOUR_BLOCKS };
+}
+
+/* =================== RENDERING =================== */
+let CHARTS = {};
+function destroyChart(id){ if (CHARTS[id]){ CHARTS[id].destroy(); delete CHARTS[id]; } }
+
+function renderKPIs(R){
+  const k = R.kpi;
+  const el = document.getElementById('kpis');
+  el.innerHTML = `
+    <div class="kpi" style="--kpi-c:var(--accent)">
+      <div class="lbl">TOTAL</div>
+      <div class="num">${k.total}</div>
+      <div class="sub">since inception</div>
+    </div>
+    <div class="kpi" style="--kpi-c:var(--green)">
+      <div class="lbl">CLOSED</div>
+      <div class="num">${k.closed}</div>
+      <div class="sub">${k.total ? Math.round(k.closed/k.total*100) : 0}% of total</div>
+    </div>
+    <div class="kpi split" style="--kpi-c:var(--accent)">
+      <div class="total"><div class="lbl">ACTIVE</div><div class="grand">${k.active}</div></div>
+      <div class="row">
+        <div class="col o"><div class="h">OPEN</div><div class="n">${k.activeO}</div></div>
+        <div class="col a"><div class="h">ACK</div><div class="n">${k.activeA}</div></div>
+        <div class="col p"><div class="h">IN-PROG</div><div class="n">${k.activeP}</div></div>
+        <div class="col d"><div class="h">DEV-CL</div><div class="n">${k.activeD}</div></div>
+      </div>
+    </div>
+    <div class="kpi split" style="--kpi-c:var(--red)">
+      <div class="total"><div class="lbl">CRITICAL</div><div class="grand">${k.crit}</div></div>
+      <div class="row">
+        <div class="col o"><div class="h">OPEN</div><div class="n">${k.critO}</div></div>
+        <div class="col a"><div class="h">ACK</div><div class="n">${k.critA}</div></div>
+        <div class="col p"><div class="h">IN-PROG</div><div class="n">${k.critP}</div></div>
+        <div class="col d"><div class="h">DEV-CL</div><div class="n">${k.critD}</div></div>
+      </div>
+    </div>
+    <div class="kpi split" style="--kpi-c:var(--orange)">
+      <div class="total"><div class="lbl">NORMAL</div><div class="grand">${k.norm}</div></div>
+      <div class="row">
+        <div class="col o"><div class="h">OPEN</div><div class="n">${k.normO}</div></div>
+        <div class="col a"><div class="h">ACK</div><div class="n">${k.normA}</div></div>
+        <div class="col p"><div class="h">IN-PROG</div><div class="n">${k.normP}</div></div>
+        <div class="col d"><div class="h">DEV-CL</div><div class="n">${k.normD}</div></div>
+      </div>
+    </div>
+    ${renderFlowTile(R)}
+  `;
+}
+
+// FLOW KPI tile — four metrics over a 7-day window:
+//   CLOSED · 7D       → closures in last 7d, ▲/▼ vs prior 7d total (higher=good)
+//   OPEN → CLOSED     → created_7d / closed_7d as "X.X : 1" (>1 = backlog growing, red)
+//   MEDIAN FIRST ACK  → median raised→first-ack hours, ▲/▼ vs prior 7d (colors flip — slower=bad)
+//   OLDEST OPEN       → days since the earliest raised_at on an active ticket, with its id
+function renderFlowTile(R){
+  const f = R.snapshot?.flow || {};
+  // delta renderer — pass "higherIsBetter" so colors flip for slow-is-bad metrics.
+  const delta = (v, higherIsBetter, suffix = '') => {
+    if (v == null || v === 0 || Number.isNaN(v)) return '';
+    const up = v > 0;
+    const good = higherIsBetter ? up : !up;
+    const color = good ? 'var(--green)' : 'var(--red)';
+    const arrow = up ? '▲' : '▼';
+    const abs   = Math.abs(v);
+    return `<span style="color:${color}; font-size:10px; font-weight:800; margin-left:6px;">${arrow} ${abs}${suffix}</span>`;
+  };
+  const ratio          = f.ratio ?? 0;
+  const ratioColor     = ratio > 1 ? 'var(--red)' : (ratio < 1 ? 'var(--green)' : 'var(--txt)');
+  const ratioSubText   = ratio > 1 ? 'backlog growing' : (ratio < 1 ? 'backlog shrinking' : 'backlog stable');
+  const oldestId       = f.oldestOpenId != null ? `#${f.oldestOpenId}` : '—';
+
+  return `<div class="kpi flow" style="--kpi-c:var(--green)">
+    <div class="total"><div class="lbl">FLOW</div></div>
+    <div class="vs-prior">vs prior 7d</div>
+    <div class="row">
+      <div class="col closed-7d">
+        <div class="h">CLOSED · 7D</div>
+        <div class="n" style="color:var(--green);">${f.closed7d ?? 0}${delta(f.closed7d_delta, true)}</div>
+      </div>
+      <div class="col">
+        <div class="h">OPEN → CLOSED</div>
+        <div class="n" style="color:${ratioColor};">${ratio.toFixed ? ratio.toFixed(1) : ratio}<span style="font-size:13px; color:var(--sub); font-weight:700;"> :1</span></div>
+        <div class="sub">${ratioSubText}</div>
+      </div>
+      <div class="col">
+        <div class="h">MEDIAN FIRST ACK</div>
+        <div class="n" style="color:var(--txt);">${(f.medianFirstAckH ?? 0).toFixed ? (f.medianFirstAckH).toFixed(1) : f.medianFirstAckH}<span style="font-size:13px; color:var(--sub); font-weight:700;">h</span>${delta(f.medianFirstAckH_delta, false, 'h')}</div>
+      </div>
+      <div class="col">
+        <div class="h">OLDEST OPEN</div>
+        <div class="n" style="color:var(--red);">${f.oldestOpenDays ?? 0}<span style="font-size:13px; color:var(--sub); font-weight:700;">d</span></div>
+        <div class="sub">${oldestId}</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function buildLayout(){
+  document.getElementById('content').innerHTML = `
+    <!-- ROW 1: Daily Trend | Aging Cohort -->
+    <div class="grid-2 section">
+      <div>
+        <div class="section-head">
+          <div class="section-title">Daily Trend · Created vs Closed vs Backlog
+            <span class="tag" id="backlogDeltaTag"></span>
+          </div>
+          <div class="section-sub">last 30 days</div>
+        </div>
+        <div class="panel">
+          <div class="legend" style="margin-bottom:10px;">
+            <span class="item"><span class="sw" style="background:${COL.red}"></span>Created</span>
+            <span class="item"><span class="sw" style="background:${COL.green}"></span>Closed</span>
+            <span class="item"><span class="sw" style="background:${COL.accent}"></span>Backlog</span>
+          </div>
+          <div class="chart-wrap"><canvas id="trendChart" role="img" aria-label="Daily trend created vs closed vs backlog"></canvas></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-head">
+          <div class="section-title">Ticket Aging Cohort</div>
+          <div class="section-sub">time since created · active tickets only</div>
+        </div>
+        <div class="panel">
+          <div class="cohort" id="cohort"></div>
+          <div class="legend" style="margin-bottom:10px;">
+            <span class="item"><span class="sw" style="background:${COL.red}"></span>Open</span>
+            <span class="item"><span class="sw" style="background:${COL.orange}"></span>Ack</span>
+            <span class="item"><span class="sw" style="background:${COL.blue}"></span>In-Prog</span>
+            <span class="item"><span class="sw" style="background:${COL.purple}"></span>Dev Closed</span>
+          </div>
+          <div class="chart-wrap short"><canvas id="cohortChart" role="img" aria-label="Cohort by status"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ROW 2: Category × Assignee (All) -->
+    <div class="section">
+      <div class="section-head">
+        <div class="section-title" id="tabTitle">Category × Assignee (All)</div>
+      </div>
+      <div class="panel">
+        <div class="legend" style="margin-bottom:10px;">
+          <span class="item"><span class="sw" style="background:${COL.red}"></span>Open</span>
+          <span class="item"><span class="sw" style="background:${COL.orange}"></span>Ack</span>
+          <span class="item"><span class="sw" style="background:${COL.blue}"></span>In-Progress</span>
+          <span class="item"><span class="sw" style="background:${COL.purple}"></span>Dev Closed</span>
+        </div>
+        <div id="tabContent"></div>
+      </div>
+    </div>
+
+    <!-- ROW 2b: Category × Assignee (Critical) -->
+    <div class="section">
+      <div class="section-head">
+        <div class="section-title">Category × Assignee (Critical)
+          <span class="tag" id="catCriticalTag"></span>
+        </div>
+        <div class="section-sub">critical-priority active tickets only</div>
+      </div>
+      <div class="panel">
+        <div class="legend" style="margin-bottom:10px;">
+          <span class="item"><span class="sw" style="background:${COL.red}"></span>Open</span>
+          <span class="item"><span class="sw" style="background:${COL.orange}"></span>Ack</span>
+          <span class="item"><span class="sw" style="background:${COL.blue}"></span>In-Progress</span>
+          <span class="item"><span class="sw" style="background:${COL.purple}"></span>Dev Closed</span>
+        </div>
+        <div id="catCriticalContent"></div>
+      </div>
+    </div>
+
+    <!-- ROW 2c: Category × Assignee (Super Critical) -->
+    <div class="section">
+      <div class="section-head">
+        <div class="section-title">Category × Assignee (Super Critical)
+          <span class="tag" id="catSuperCriticalTag"></span>
+        </div>
+        <div class="section-sub">super-critical-priority active tickets only</div>
+      </div>
+      <div class="panel">
+        <div class="legend" style="margin-bottom:10px;">
+          <span class="item"><span class="sw" style="background:${COL.red}"></span>Open</span>
+          <span class="item"><span class="sw" style="background:${COL.orange}"></span>Ack</span>
+          <span class="item"><span class="sw" style="background:${COL.blue}"></span>In-Progress</span>
+          <span class="item"><span class="sw" style="background:${COL.purple}"></span>Dev Closed</span>
+        </div>
+        <div id="catSuperCriticalContent"></div>
+      </div>
+    </div>
+
+    <!-- ROW 3: Ack SLA (4-week) | Estimation vs Actual (4-week) -->
+    <div class="grid-2 section">
+      <div>
+        <div class="section-head">
+          <div class="section-title">Acknowledgement SLA · last 2 weeks
+            <span class="tag" id="ackWeekTag"></span>
+          </div>
+          <div class="section-sub">all tickets (incl. closed) · grouped by week (Mon–Sat IST · Sunday rolls into previous week) · current week marked *</div>
+        </div>
+        <div class="panel">
+          <div id="ackWeekLegend" class="legend" style="margin-bottom:10px;"></div>
+          <div class="chart-wrap tall"><canvas id="ackWeekChart"></canvas></div>
+        </div>
+      </div>
+      <div>
+        <div class="section-head">
+          <div class="section-title">Estimation vs Actual · last 2 weeks
+            <span class="tag" id="estWeekTag"></span>
+          </div>
+          <div class="section-sub">closed tickets with estimation date · bucketed by close week (Mon–Sat IST) · green = closed on/before estimated date, red = after · CRITICAL: raised in weekend window (Fri 10:30 IST → Sun) → due Mon 20:00 IST · else 24h SLA</div>
+        </div>
+        <div class="panel">
+          <div id="estWeekLegend" class="legend" style="margin-bottom:10px;"></div>
+          <div class="chart-wrap tall"><canvas id="estWeekChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ROW 3b: Resolution SLA — Super Critical (3h) | Critical (24h) -->
+    <div class="grid-2 section">
+      <div>
+        <div class="section-head">
+          <div class="section-title">Super Critical · Resolution vs Actual · last 2 weeks
+            <span class="tag" id="closeSlaSuperTag"></span>
+          </div>
+          <div class="section-sub">3h from ticket creation · grouped by week (Mon–Sat IST · Sunday rolls into previous week) · closed by close week, open by raise week · all assignees with such tickets · current week marked *</div>
+        </div>
+        <div class="panel">
+          <div id="closeSlaSuperLegend" class="legend" style="margin-bottom:10px;"></div>
+          <div class="chart-wrap tall"><canvas id="closeSlaSuperChart"></canvas></div>
+        </div>
+      </div>
+      <div>
+        <div class="section-head">
+          <div class="section-title">Critical · Resolution vs Actual · last 2 weeks
+            <span class="tag" id="closeSlaCritTag"></span>
+          </div>
+          <div class="section-sub">24h from ticket creation · grouped by week (Mon–Sat IST · Sunday rolls into previous week) · closed by close week, open by raise week · all assignees with such tickets · current week marked *</div>
+        </div>
+        <div class="panel">
+          <div id="closeSlaCritLegend" class="legend" style="margin-bottom:10px;"></div>
+          <div class="chart-wrap tall"><canvas id="closeSlaCritChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ROW 4: Category × Assignee treemap -->
+    <div class="section">
+      <div class="section-head">
+        <div class="section-title">Active tickets · Category × Assignee
+          <span class="tag" id="tmTag"></span>
+        </div>
+        <div class="section-sub">column = category · tile size = assignee's active count · darker = higher count</div>
+      </div>
+      <div class="panel">
+        <div id="treemap" class="treemap"></div>
+      </div>
+    </div>
+
+    <!-- ROW 5: Issues by Farm / Customer -->
+    <div class="section">
+      <div class="section-head">
+        <div class="section-title">Active tickets · by Farm
+          <span class="tag" id="farmTag"></span>
+        </div>
+        <div class="section-sub">grouped by farm / customer · open · ack · in-progress · dev-closed</div>
+      </div>
+      <div class="panel">
+        <div class="legend" style="margin-bottom:10px;">
+          <span class="item"><span class="sw" style="background:${COL.red}"></span>Open</span>
+          <span class="item"><span class="sw" style="background:${COL.orange}"></span>Ack</span>
+          <span class="item"><span class="sw" style="background:${COL.blue}"></span>In-Progress</span>
+          <span class="item"><span class="sw" style="background:${COL.purple}"></span>Dev Closed</span>
+        </div>
+        <div id="farmList" class="scorelist"></div>
+      </div>
+    </div>
+  `;
+}
+
+function renderTrend(R){
+  const labels = R.trend.map(d => fmtShortDate(d.date));
+  const created = R.trend.map(d => d.created);
+  const closed  = R.trend.map(d => d.closed);
+  const backlog = R.trend.map(d => d.backlog);
+  const delta = R.backlogDelta;
+  const tag = document.getElementById('backlogDeltaTag');
+  if (delta > 0)   { tag.className = 'tag up';   tag.textContent = `backlog +${delta}`; }
+  else if (delta < 0){ tag.className = 'tag down'; tag.textContent = `backlog ${delta}`; }
+  else { tag.className = 'tag'; tag.textContent = 'backlog flat'; }
+
+  destroyChart('trend');
+  CHARTS.trend = new Chart(document.getElementById('trendChart'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label:'Created', data: created, borderColor: COL.red,   backgroundColor:'transparent', tension:.25, borderWidth:2, pointRadius:3, pointBackgroundColor:'#0A0F1C', pointBorderColor: COL.red, pointBorderWidth:1.6, yAxisID:'y' },
+        { label:'Closed',  data: closed,  borderColor: COL.green, backgroundColor:'transparent', tension:.25, borderWidth:2, pointRadius:3, pointBackgroundColor:'#0A0F1C', pointBorderColor: COL.green, pointBorderWidth:1.6, yAxisID:'y' },
+        { label:'Backlog', data: backlog, borderColor: COL.accent,backgroundColor:'rgba(61,169,252,.15)', tension:.25, borderWidth:2.4, pointRadius:3, pointBackgroundColor:'#0A0F1C', pointBorderColor: COL.accent, pointBorderWidth:1.6, fill:true, yAxisID:'y2' },
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false, animation:false,
+      plugins: { legend: { display: false } },
+      interaction: { mode:'index', intersect:false },
+      scales: {
+        x: { ticks:{color:COL.sub, font:{size:10}, maxRotation:0, autoSkipPadding:12}, grid:{display:false} },
+        y: { position:'left', beginAtZero:true, grid:{color:COL.grid}, ticks:{color:COL.sub, font:{size:10}}, title:{display:true,text:'Daily',color:COL.sub,font:{size:10,weight:700}} },
+        y2:{ position:'right', beginAtZero:false, grid:{display:false}, ticks:{color:COL.sub, font:{size:10}}, title:{display:true,text:'Backlog',color:COL.sub,font:{size:10,weight:700}} },
+      }
+    }
+  });
+}
+
+function renderCohort(R){
+  // 4 KPI tiles
+  const elT = document.getElementById('cohort');
+  elT.innerHTML = '';
+  for (const key of R.cohortKeys) {
+    const c = R.cohort[key];
+    const tile = document.createElement('div');
+    tile.className = 'ctile';
+    tile.style.setProperty('--ctc', c.c);
+    const labelPart = key.replace('days','DAYS').replace('day','DAY').replace('>','&gt;');
+    tile.innerHTML = `<div class="lbl">${labelPart}</div><div class="n">${c.total}</div><div class="sub">${c.lbl.toLowerCase()}</div>`;
+    elT.appendChild(tile);
+  }
+  // Stacked bar chart per cohort key
+  destroyChart('cohort');
+  CHARTS.cohort = new Chart(document.getElementById('cohortChart'), {
+    type:'bar',
+    data:{
+      labels: R.cohortKeys,
+      datasets: [
+        { label:'Open',    data: R.cohortKeys.map(k => R.cohort[k].o), backgroundColor: COL.red,    stack:'s' },
+        { label:'Ack',     data: R.cohortKeys.map(k => R.cohort[k].a), backgroundColor: COL.orange, stack:'s' },
+        { label:'In-Prog', data: R.cohortKeys.map(k => R.cohort[k].p), backgroundColor: COL.blue,   stack:'s' },
+        { label:'Dev Closed', data: R.cohortKeys.map(k => R.cohort[k].d || 0), backgroundColor: COL.purple, stack:'s' },
+      ]
+    },
+    options:{
+      indexAxis:'y', responsive:true, maintainAspectRatio:false, animation:false,
+      plugins:{ legend:{ display:false } },
+      scales:{
+        x:{ stacked:true, beginAtZero:true, grid:{color:COL.grid}, ticks:{color:COL.sub} },
+        y:{ stacked:true, ticks:{color:COL.txt, font:{size:12,weight:700}}, grid:{display:false} }
+      }
+    },
+    plugins:[{
+      id:'cohortTotals',
+      afterDatasetsDraw(c){
+        const {ctx, scales} = c;
+        ctx.save(); ctx.fillStyle=COL.txt; ctx.font='700 11px Inter,sans-serif';
+        ctx.textAlign='left'; ctx.textBaseline='middle';
+        R.cohortKeys.forEach((k,i)=>{
+          const tot = R.cohort[k].total;
+          if (tot<=0) return;
+          const y = scales.y.getPixelForValue(i);
+          const x = scales.x.getPixelForValue(tot) + 6;
+          ctx.fillText(tot, x, y);
+        });
+        ctx.restore();
+      }
+    }]
+  });
+}
+
+let currentTab = 'cat';
+function renderTabs(R){
+  document.querySelectorAll('#tabs .tab').forEach(el => {
+    el.onclick = () => {
+      document.querySelectorAll('#tabs .tab').forEach(t => t.classList.remove('active'));
+      el.classList.add('active');
+      currentTab = el.dataset.tab;
+      renderTabContent(R);
+    };
+  });
+  renderTabContent(R);
+}
+
+function renderTabContent(R){
+  const el = document.getElementById('tabContent');
+  const title = document.getElementById('tabTitle');
+  if (currentTab === 'pt') {
+    title.textContent = 'By Product Type';
+    el.innerHTML = `<div class="chart-wrap tall"><canvas id="ptChart" role="img" aria-label="Product type breakdown"></canvas></div>`;
+    destroyChart('pt');
+    CHARTS.pt = new Chart(document.getElementById('ptChart'), {
+      type:'bar',
+      data:{
+        labels: R.pts.map(p => p.name),
+        datasets:[
+          { label:'Open',    data: R.pts.map(p => p.o), backgroundColor: COL.red,    stack:'s' },
+          { label:'Ack',     data: R.pts.map(p => p.a), backgroundColor: COL.orange, stack:'s' },
+          { label:'In-Prog', data: R.pts.map(p => p.p), backgroundColor: COL.blue,   stack:'s' },
+          { label:'Dev Closed', data: R.pts.map(p => p.d || 0), backgroundColor: COL.purple, stack:'s' },
+        ]
+      },
+      options:{
+        responsive:true, maintainAspectRatio:false, animation:false,
+        plugins:{ legend:{display:false} },
+        scales:{
+          x:{ stacked:true, ticks:{color:COL.txt, font:{size:12,weight:700}, maxRotation:30}, grid:{display:false} },
+          y:{ stacked:true, beginAtZero:true, grid:{color:COL.grid}, ticks:{color:COL.sub} }
+        }
+      },
+      plugins:[{
+        id:'ptTotals',
+        afterDatasetsDraw(c){
+          const {ctx, scales} = c;
+          ctx.save(); ctx.fillStyle=COL.txt; ctx.font='700 12px Inter,sans-serif'; ctx.textAlign='center';
+          R.pts.forEach((p,i)=>{
+            if (p.total<=0) return;
+            ctx.fillText(p.total, scales.x.getPixelForValue(i), scales.y.getPixelForValue(p.total) - 8);
+          });
+          ctx.restore();
+        }
+      }]
+    });
+  } else {
+    title.textContent = 'Category × Assignee (All)';
+    el.innerHTML = buildMatrixTableHtml(R.matrix);
+  }
+}
+
+function buildMatrixTableHtml(matrix){
+  const cats = matrix.cats;
+  const devs = matrix.devs;
+  // Categories as ROWS, Assignees as COLUMNS
+  let head = '<thead><tr><th class="name">Category</th>';
+  for (const d of devs) head += `<th>${d.name}</th>`;
+  head += '<th class="total-col">TOTAL</th></tr></thead>';
+  let body = '<tbody>';
+  // Column totals (per developer)
+  const colTotals = {}; for (const d of devs) colTotals[d.name] = {o:0,a:0,p:0,d:0,total:0};
+  for (const c of cats) {
+    const rowT = {o:0,a:0,p:0,d:0,total:0};
+    let rowHtml = `<tr><td class="name">${c}</td>`;
+    for (const d of devs) {
+      const cell = d.cells[c];
+      if (!cell || cell.total === 0) {
+        rowHtml += '<td><span class="empty">—</span></td>';
+      } else {
+        let pills = '';
+        if (cell.o) pills += `<span class="pill o">${cell.o}</span>`;
+        if (cell.a) pills += `<span class="pill a">${cell.a}</span>`;
+        if (cell.p) pills += `<span class="pill p">${cell.p}</span>`;
+        if (cell.d) pills += `<span class="pill d">${cell.d}</span>`;
+        rowHtml += `<td><span class="cell">${pills}</span></td>`;
+        colTotals[d.name].o += cell.o; colTotals[d.name].a += cell.a; colTotals[d.name].p += cell.p; colTotals[d.name].d += (cell.d||0); colTotals[d.name].total += cell.total;
+        rowT.o += cell.o; rowT.a += cell.a; rowT.p += cell.p; rowT.d += (cell.d||0); rowT.total += cell.total;
+      }
+    }
+    rowHtml += `<td class="total-col">${rowT.total}</td></tr>`;
+    body += rowHtml;
+  }
+  body += '<tr class="total-row"><td class="name">TOTAL</td>';
+  let grand = 0;
+  for (const d of devs) {
+    const t = colTotals[d.name];
+    let pills = '';
+    if (t.o) pills += `<span class="pill o">${t.o}</span>`;
+    if (t.a) pills += `<span class="pill a">${t.a}</span>`;
+    if (t.p) pills += `<span class="pill p">${t.p}</span>`;
+    if (t.d) pills += `<span class="pill d">${t.d}</span>`;
+    body += `<td><span class="cell">${pills}</span></td>`;
+    grand += t.total;
+  }
+  body += `<td class="total-col">${grand}</td></tr></tbody>`;
+  if (!cats.length) {
+    return '<div class="matrix" style="padding:14px; color:var(--sub); font-size:12.5px;">No tickets match.</div>';
+  }
+  return `<div class="matrix"><table>${head}${body}</table></div>`;
+}
+
+function renderCategoryMatrixCritical(R){
+  const el = document.getElementById('catCriticalContent');
+  if (!el) return;
+  const m = R.matrixCritical || { cats: [], devs: [] };
+  const total = (m.devs || []).reduce((s, d) => s + (d.total || 0), 0);
+  const tag = document.getElementById('catCriticalTag');
+  if (tag) tag.textContent = `${total} active`;
+  el.innerHTML = buildMatrixTableHtml(m);
+}
+
+function renderCategoryMatrixSuperCritical(R){
+  const el = document.getElementById('catSuperCriticalContent');
+  if (!el) return;
+  const m = R.matrixSuperCritical || { cats: [], devs: [] };
+  const total = (m.devs || []).reduce((s, d) => s + (d.total || 0), 0);
+  const tag = document.getElementById('catSuperCriticalTag');
+  if (tag) tag.textContent = `${total} active`;
+  el.innerHTML = buildMatrixTableHtml(m);
+}
+
+function renderScoreList(elId, items, totalKey, onTimeKey, lateKey, rateKey){
+  const el = document.getElementById(elId);
+  if (!el) return;
+  if (!items || items.length === 0) {
+    el.innerHTML = `<div style="background:var(--bg2); border:1px dashed var(--border); border-radius:12px; padding:16px; color:var(--sub); font-size:13px;">No data available.</div>`;
+    return;
+  }
+  const maxTot = Math.max(1, ...items.map(d => d[totalKey]));
+  let html = '';
+  for (const d of items) {
+    const onTime = d[onTimeKey] || 0;
+    const late = d[lateKey] || 0;
+    const tot = d[totalKey] || 0;
+    const rate = d[rateKey] || 0;
+    const widthPct = (tot / maxTot) * 100;
+    const gPct = tot ? (onTime / tot) * 100 : 0;
+    const rPct = tot ? (late   / tot) * 100 : 0;
+    html += `<div class="scorerow">
+      <div class="name">${d.name}</div>
+      <div class="bar" style="width:${widthPct}%; min-width:36px;">
+        ${onTime ? `<div class="g" style="flex:${onTime}">${onTime}</div>` : ''}
+        ${late   ? `<div class="r" style="flex:${late}">${late}</div>`   : ''}
+      </div>
+      <div class="right"><b>${tot}</b><span class="pct">${rate}%</span></div>
+    </div>`;
+  }
+  el.innerHTML = html;
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Weekly grouped bar chart for Ack SLA / Estimation vs Actual.
+//
+//   x-axis = assignee names
+//   per assignee: 4 columns (one per week, oldest → newest)
+//   each column = within (green) stacked on breach (red)
+//
+// Realised via Chart.js by giving each (week × within|breach) pair its own
+// dataset and a per-week stack id. Older weeks are slightly muted; current
+// week uses full saturation.
+// ─────────────────────────────────────────────────────────────────────────
+// Chart.js plugin: draw the per-bar week-date tick BELOW each bar AND the
+// total ticket count ABOVE each non-zero bar. Without the count-on-top, the
+// reader had to squint at the y-axis to tell "how many tickets in May 25's
+// column for Sridhar" — now it's printed directly.
+const weekLabelsPlugin = {
+  id: 'weekLabels',
+  afterDatasetsDraw: (chart, _args, opts) => {
+    if (!opts || !opts.weeks || !opts.weeks.length) return;
+    const { ctx, scales: { y } } = chart;
+    const weeks = opts.weeks;
+    const assignees = opts.assignees || [];
+    const numAssignees = chart.data.labels.length;
+
+    ctx.save();
+    ctx.textAlign = 'center';
+
+    for (let ai = 0; ai < numAssignees; ai++) {
+      for (let wi = 0; wi < weeks.length; wi++) {
+        // Within dataset (wi*2) and breach dataset (wi*2+1) share the same x.
+        const withinMeta = chart.getDatasetMeta(wi * 2);
+        const breachMeta = chart.getDatasetMeta(wi * 2 + 1);
+        const wBar = withinMeta?.data?.[ai];
+        const bBar = breachMeta?.data?.[ai];
+        if (!wBar || !bBar) continue;
+
+        // ── Tick label under each bar (day number, e.g. "25*") ──
+        const isCur = !!weeks[wi].isCurrent;
+        ctx.textBaseline = 'top';
+        ctx.fillStyle = isCur ? '#FBBF24' : '#94A3B8';
+        ctx.font = isCur ? '700 10px Inter' : '500 9.5px Inter';
+        ctx.fillText(weeks[wi].shortLabel, wBar.x, y.bottom + 4);
+
+        // ── Total count above the stack (skip zero bars) ──
+        const row = assignees[ai];
+        const wkData = row?.weeks?.[wi];
+        const total = wkData ? (wkData.within + wkData.breach) : 0;
+        if (total > 0) {
+          // Top of the stack = the higher (smaller y px) of within-bar-top and
+          // breach-bar-top. Bars stacked with breach above within, so use breach top.
+          const topY = Math.min(wBar.y, bBar.y) - 2;
+          ctx.textBaseline = 'bottom';
+          ctx.fillStyle = '#F0F4FB';
+          ctx.font = '700 9.5px Inter';
+          ctx.fillText(String(total), wBar.x, topY);
+        }
+      }
+    }
+    ctx.restore();
+  },
+};
+if (typeof Chart !== 'undefined' && !Chart.registry?.plugins?.get?.('weekLabels')) {
+  try { Chart.register(weekLabelsPlugin); } catch (e) {}
+}
+
+function renderWeeklyComparison(canvasId, legendId, panel){
+  const root = document.getElementById(canvasId);
+  if (!root) return;
+  const weeks = panel.weeks || [];
+  const assignees = panel.assignees || [];
+  if (!weeks.length || !assignees.length) {
+    const ctx = root.getContext('2d');
+    ctx.clearRect(0, 0, root.width, root.height);
+    return;
+  }
+  // Under-bar label = bare day number ("4" / "25*") so it fits under thin
+  // bars without overlapping neighbours. Full "May 4" form is reserved for
+  // the legend and tooltip where there's space.
+  const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const annotatedWeeks = weeks.map(wk => {
+    const [y, m, d] = wk.key.split('-').map(Number);
+    return {
+      ...wk,
+      shortLabel: `${d}${wk.isCurrent ? '*' : ''}`,                       // bar tick
+      legendLabel: `${MONTHS[m-1]} ${d}${wk.isCurrent ? '*' : ''}`,        // legend + tooltip
+    };
+  });
+
+  // Single solid green for within, solid red for breach. Current week gets a
+  // bright accent border so you can spot it instantly.
+  const datasets = [];
+  annotatedWeeks.forEach((wk, idx) => {
+    datasets.push({
+      label: `${wk.legendLabel} · Within`,
+      data:  assignees.map(a => a.weeks[idx].within),
+      backgroundColor: '#22C55E',
+      stack: `wk${idx}`,
+      categoryPercentage: 0.86,
+      barPercentage: 0.92,
+    });
+    datasets.push({
+      label: `${wk.legendLabel} · Breach`,
+      data:  assignees.map(a => a.weeks[idx].breach),
+      backgroundColor: '#EF4444',
+      stack: `wk${idx}`,
+      categoryPercentage: 0.86,
+      barPercentage: 0.92,
+    });
+  });
+
+  destroyChart(canvasId);
+  CHARTS[canvasId] = new Chart(root, {
+    type: 'bar',
+    data: { labels: assignees.map(a => a.name), datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: false,
+      // Extra bottom padding so the per-bar week labels (drawn by the plugin)
+      // have room to render between the bars and the assignee name axis.
+      layout: { padding: { bottom: 20 } },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            title: (items) => items.length ? items[0].label : '',
+            label: (ctx) => {
+              const wkIdx = Math.floor(ctx.datasetIndex / 2);
+              const wk = annotatedWeeks[wkIdx];
+              const isWithin = ctx.datasetIndex % 2 === 0;
+              const row = assignees[ctx.dataIndex];
+              const wd = row.weeks[wkIdx];
+              return `${wk.legendLabel} · ${isWithin ? 'Within' : 'Breach'}: ${ctx.parsed.y}  (week total ${wd.within}/${wd.total})`;
+            },
+          }
+        },
+        weekLabels: { weeks: annotatedWeeks, assignees },
+      },
+      interaction: { mode: 'index', intersect: false },
+      scales: {
+        x: {
+          ticks: { color: COL.txt, font: { size: 11, weight: '700' }, maxRotation: 0, autoSkip: false, padding: 14 },
+          grid: { display: false },
+        },
+        y: {
+          stacked: true, beginAtZero: true,
+          grid: { color: COL.grid },
+          ticks: { color: COL.sub, font: { size: 10 }, precision: 0 },
+          title: { display: true, text: 'Tickets (within + breach)', color: COL.sub, font: { size: 10, weight: 700 } },
+        }
+      }
+    }
+  });
+
+  // Compact legend: green=within, red=breach, then the 4 week dates with the
+  // current one tinted amber so the legend mirrors the in-chart labels.
+  const legend = document.getElementById(legendId);
+  if (legend) {
+    const weekChips = annotatedWeeks.map(wk => {
+      const colour = wk.isCurrent ? '#FBBF24' : '#94A3B8';
+      const weight = wk.isCurrent ? '700' : '500';
+      return `<span class="item" style="color:${colour}; font-weight:${weight};">${wk.legendLabel}</span>`;
+    }).join('');
+    legend.innerHTML = `
+      <span class="item"><span class="sw" style="background:#22C55E"></span>Within</span>
+      <span class="item"><span class="sw" style="background:#EF4444"></span>Breach</span>
+      <span style="margin:0 8px; color:var(--dim);">|</span>
+      <span class="item" style="color:var(--sub); font-weight:500;">weeks:</span>
+      ${weekChips}
+      <span class="item" style="color:#FBBF24; font-weight:600; font-size:10.5px;">* = current week</span>
+    `;
+  }
+}
+
+function renderAckByWeek(R){
+  const panel = R.ackByWeek;
+  if (!panel) return;
+  const tag = document.getElementById('ackWeekTag');
+  if (tag) {
+    const wt = panel.weekTotals || [];
+    const cur = wt[wt.length - 1];
+    if (cur) tag.textContent = `this week: ${cur.within}/${cur.total} within · ${cur.rate}%`;
+  }
+  renderWeeklyComparison('ackWeekChart', 'ackWeekLegend', panel);
+}
+
+function renderEstByWeek(R){
+  const panel = R.estByWeek;
+  if (!panel) return;
+  const tag = document.getElementById('estWeekTag');
+  if (tag) {
+    const wt = panel.weekTotals || [];
+    const cur = wt[wt.length - 1];
+    if (cur) tag.textContent = `this week: ${cur.within}/${cur.total} on-time · ${cur.rate}%`;
+  }
+  renderWeeklyComparison('estWeekChart', 'estWeekLegend', panel);
+}
+
+function renderCloseSlaSuper(R){
+  const panel = R.closeSlaSuperByWeek;
+  const tag = document.getElementById('closeSlaSuperTag');
+  if (tag) {
+    const wt = (panel && panel.weekTotals) || [];
+    const cur = wt[wt.length - 1];
+    tag.textContent = cur ? `this week: ${cur.within}/${cur.total} within 3h · ${cur.rate}%` : '';
+  }
+  if (panel) renderWeeklyComparison('closeSlaSuperChart', 'closeSlaSuperLegend', panel);
+}
+
+function renderCloseSlaCrit(R){
+  const panel = R.closeSlaCritByWeek;
+  const tag = document.getElementById('closeSlaCritTag');
+  if (tag) {
+    const wt = (panel && panel.weekTotals) || [];
+    const cur = wt[wt.length - 1];
+    tag.textContent = cur ? `this week: ${cur.within}/${cur.total} within 24h · ${cur.rate}%` : '';
+  }
+  if (panel) renderWeeklyComparison('closeSlaCritChart', 'closeSlaCritLegend', panel);
+}
+
+// Old non-closed-only assignee table replaced by renderAckByWeek (weekly grouped bars).
+
+function renderTreemap(R){
+  const el = document.getElementById('treemap');
+  if (!el) return;
+
+  // Build categories with cells. Prefer R.treemap; fall back to R.matrix when raw isn't available.
+  let cats, byCat, catTotals;
+  if (R.treemap && R.treemap.cats && R.treemap.cats.length) {
+    cats = R.treemap.cats;
+    byCat = R.treemap.byCat;
+    catTotals = R.treemap.catTotals;
+  } else if (R.matrix) {
+    cats = R.matrix.cats;
+    byCat = {};
+    catTotals = {};
+    for (const c of cats) byCat[c] = [];
+    for (const d of R.matrix.devs) {
+      for (const c of cats) {
+        const cell = d.cells[c];
+        if (!cell || !cell.total) continue;
+        byCat[c].push({ cat:c, dev:d.name, total:cell.total });
+      }
+    }
+    for (const c of cats) {
+      byCat[c].sort((a,b)=>b.total-a.total);
+      catTotals[c] = byCat[c].reduce((s,x)=>s+x.total,0);
+    }
+  } else {
+    el.innerHTML = `<div style="padding:16px; color:var(--sub); font-size:13px;">No data.</div>`;
+    return;
+  }
+
+  // Find max single-cell count across the whole treemap (for color intensity scale)
+  let maxCellCount = 1;
+  for (const c of cats) for (const cell of (byCat[c]||[])) {
+    if (cell.total > maxCellCount) maxCellCount = cell.total;
+  }
+
+  // Header tag
+  const grandTotal = cats.reduce((s,c)=> s + (catTotals[c]||0), 0);
+  const tag = document.getElementById('tmTag');
+  if (tag) tag.textContent = `${grandTotal} active`;
+
+  // Column widths proportional to category totals
+  const totalActive = Math.max(1, grandTotal);
+  let html = '';
+  for (const c of cats) {
+    const cellsForCat = byCat[c] || [];
+    const catTotal = catTotals[c] || 0;
+    if (catTotal === 0) continue;
+    const widthShare = (catTotal / totalActive) * 100;
+    // Relative classification: any cell that's a small fraction of its column's leader
+    // gets a more compact (inline) layout so its label stays readable even when squeezed
+    // by a dominant sibling (e.g. Pavan's 6 next to Arun's 91 in Bug).
+    const colMax = Math.max(1, ...cellsForCat.map(x => x.total));
+    let cellsHtml = '';
+    for (const cell of cellsForCat) {
+      // Color intensity: scale 0.30 .. 0.95 by share of max
+      const intensity = 0.30 + 0.65 * (cell.total / maxCellCount);
+      const bg = `rgba(59,130,246,${intensity.toFixed(2)})`;
+      const colShare = cell.total / colMax;
+      let cls = 'tm-cell';
+      if (cell.total <= 1 || colShare < 0.05) cls += ' micro';
+      else if (cell.total <= 3 || colShare < 0.20) cls += ' tiny';
+      const title = `${cell.dev} · ${cell.cat} · ${cell.total} active`;
+      const dispName = cell.dev.length > 12 ? cell.dev.split(' ')[0] : cell.dev;
+      cellsHtml += `<div class="${cls}" style="--w:${cell.total}; background:${bg};" title="${title}">
+        <div class="tm-name">${dispName}</div>
+        <div class="tm-count">${cell.total}</div>
+      </div>`;
+    }
+    html += `<div class="tm-cat" style="flex-grow:${widthShare}; flex-basis:0;">
+      <div class="tm-head">
+        <div class="ct">${c}</div>
+        <div class="cn">${catTotal} active</div>
+      </div>
+      <div class="tm-cells">${cellsHtml}</div>
+    </div>`;
+  }
+  el.innerHTML = html;
+}
+
+function renderFarms(R){
+  const el = document.getElementById('farmList');
+  const tag = document.getElementById('farmTag');
+  if (!el) return;
+  const farms = R.farms || [];
+  if (!farms.length || (farms.length === 1 && farms[0].name === 'Unspecified')) {
+    if (tag) tag.textContent = 'no data';
+    el.innerHTML = `<div style="background:var(--bg2); border:1px dashed var(--border); border-radius:12px; padding:16px; color:var(--sub); font-size:13px;">
+      No farm/customer data available in this snapshot. This panel will populate when the dashboard is loaded with a live data feed that includes a farm or customer field on each ticket.
+    </div>`;
+    return;
+  }
+  const total = farms.reduce((s,f)=>s+f.total, 0);
+  if (tag) tag.textContent = `${farms.length} farms · ${total} active`;
+  // Show every farm (was previously capped at top 12 with a "+N more farms" footer).
+  const maxTot = Math.max(1, ...farms.map(f=>f.total));
+  let html = '';
+  for (const f of farms) {
+    const widthPct = (f.total / maxTot) * 100;
+    html += `<div class="scorerow">
+      <div class="name" title="${f.name}">${f.name}</div>
+      <div class="bar" style="width:${widthPct}%; min-width:36px;">
+        ${f.o ? `<div class="g" style="flex:${f.o}; background:var(--red);">${f.o}</div>` : ''}
+        ${f.a ? `<div class="g" style="flex:${f.a}; background:var(--orange);">${f.a}</div>` : ''}
+        ${f.p ? `<div class="g" style="flex:${f.p}; background:var(--blue);">${f.p}</div>` : ''}
+        ${f.d ? `<div class="g" style="flex:${f.d}; background:var(--purple);">${f.d}</div>` : ''}
+      </div>
+      <div class="right"><b>${f.total}</b></div>
+    </div>`;
+  }
+  el.innerHTML = html;
+}
+
+function renderAll(R, fetchedAt){
+  document.getElementById('dateLine').textContent = fmtDate(new Date().toISOString().substring(0,10));
+  document.getElementById('fetchedLine').textContent = fmtTime(fetchedAt);
+  renderKPIs(R);
+  buildLayout();
+  renderTrend(R);
+  renderCohort(R);
+  renderTabs(R);
+  renderCategoryMatrixCritical(R);
+  renderCategoryMatrixSuperCritical(R);
+  renderAckByWeek(R);
+  renderEstByWeek(R);
+  renderCloseSlaSuper(R);
+  renderCloseSlaCrit(R);
+  renderTreemap(R);
+  renderFarms(R);
+}
+
+async function load(){
+  // 1. Show embedded snapshot immediately so the page always has data.
+  if (window.EMBEDDED_REPORT) {
+    renderAll(window.EMBEDDED_REPORT, window.EMBEDDED_REPORT.fetchedAt || new Date().toISOString());
+  } else {
+    document.getElementById('content').innerHTML = `<div class="loader"><div class="spinner"></div>Loading …</div>`;
+  }
+  // 2. Try a live refresh. Works only if opened from inside nextvue.io origin (CORS).
+  try {
+    const r = await fetch(API, {method:'GET'});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const raw = await r.json();
+    const R = compute(raw);
+    renderAll(R, new Date().toISOString());
+  } catch (e) {
+    if (!window.EMBEDDED_REPORT) {
+      document.getElementById('content').innerHTML = `<div class="err">Couldn't load data: ${e.message}.</div>`;
+    }
+  }
+}
+document.getElementById('refreshBtn').onclick = load;
+load();
+</script>
+</body>
+</html>

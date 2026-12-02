@@ -1,0 +1,110 @@
+<html>
+
+<body>
+
+
+</body>
+
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+    function randomNumber(min, max) {
+        return Math.floor(Math.random() * (max - min) + min);
+    }
+    var range = function (start, end, step) {
+        var range = [];
+        var typeofStart = typeof start;
+        var typeofEnd = typeof end;
+
+        if (step === 0) {
+            throw TypeError("Step cannot be zero.");
+        }
+
+        if (typeofStart == "undefined" || typeofEnd == "undefined") {
+            throw TypeError("Must pass start and end arguments.");
+        } else if (typeofStart != typeofEnd) {
+            throw TypeError("Start and end arguments must be of same type.");
+        }
+
+        typeof step == "undefined" && (step = 1);
+
+        if (end < start) {
+            step = -step;
+        }
+
+        if (typeofStart == "number") {
+
+            while (step > 0 ? end >= start : end <= start) {
+                range.push(start);
+                start += step;
+            }
+
+        } else if (typeofStart == "string") {
+
+            if (start.length != 1 || end.length != 1) {
+                throw TypeError("Only strings with one character are supported.");
+            }
+
+            start = start.charCodeAt(0);
+            end = end.charCodeAt(0);
+
+            while (step > 0 ? end >= start : end <= start) {
+                range.push(String.fromCharCode(start));
+                start += step;
+            }
+
+        } else {
+            throw TypeError("Only string and number types are supported");
+        }
+
+        return range;
+
+    }
+</script>
+<script>
+    const urlParams = new URLSearchParams(window.location.search);
+    // const deviceId = urlParams.get('deviceId') || 'dashboard';
+    let resonforPackets=['A','C','F','T','V']
+    let url = window.location.origin;
+    console.log(`Connecting to server ${url}`)
+    let socket = io(url,{ transports: ["websocket"]});
+    socket.onAny((data) => {
+        // triggered when the event is received
+        console.log(data);
+    });
+    socket.on("online", (e) => {
+
+    });
+    socket.on("offline", (e) => {
+
+    });
+    socket.on("rpc", (data) => {
+        console.log(data)
+    });
+    socket.io.on("error", (error) => {
+        console.error(error);
+    });
+    socket.io.on("reconnect", (attempt) => {
+        console.log('Reconnect to server ....');
+    });
+    socket.on("connect", () => {
+        // console.log('connected to server');
+        
+        // setInterval(() => {
+        //     console.log('Mesages sent');
+        //     for (let index = 0; index < 10; index++) {
+        //         let randomDeviceId = randomNumber(0, 100);
+        //         socket.emit('iot-message', { deviceId: randomDeviceId, message: { port1: randomNumber(0, 2), port2: randomNumber(0, 2), l1amps: randomNumber(0, 16), l2amps: randomNumber(0, 16),reasonForPacket:resonforPackets[randomNumber(0,5)] } });
+        //     }
+        // }, 2000);
+        // setInterval(() => {
+        //     console.log('Mesages sent');
+        //     for (let index = 0; index < 10; index++) {
+        //         let randomDeviceId = randomNumber(90, 200);
+        //         socket.emit('iot-message', { deviceId: randomDeviceId, message: { port1: randomNumber(0, 2), port2: randomNumber(0, 2), l1amps: randomNumber(0, 16), l2amps: randomNumber(0, 16),reasonForPacket:resonforPackets[randomNumber(0,5)] } });
+        //     }
+        // }, 2000);
+    });
+</script>
+
+</html>

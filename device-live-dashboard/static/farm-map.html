@@ -1,0 +1,1517 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Farm Map View</title>
+<style>
+:root {
+  color-scheme: light;
+  --surface-1: #fcfcfb; --surface-2: #f4f4f1; --surface-3: #ecebe6; --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #6f6d67;
+  --border: #d6d5cd; --border-strong: #a9a89e; --accent: #1f5fae; --accent-text: #ffffff; --chip: #e7eefa; --chip-text: #17457f;
+  --ok: #1d7a45; --ok-bg: #e5f4ea; --err: #b3261e; --err-bg: #fbe9e7;
+  --map-bg: #eef1ee; --pond: #cfe0ee; --pond-line: #5d84a8; --pond-idle: #9a9993; --sector-line: #b9b8b0;
+  --farm-fill: #f7f8f5; --farm-line: #7c7a72; --device: #c2650a; --draw: #d9480f; --shadow: 0 4px 16px rgba(0,0,0,.12);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --surface-1: #161615; --surface-2: #1f1f1d; --surface-3: #2a2a27; --text-primary: #f3f3f0; --text-secondary: #bdbcb5; --text-muted: #9c9b93;
+    --border: #3a3a36; --border-strong: #5c5b55; --accent: #7fb0ec; --accent-text: #0b1a2e; --chip: #1f3250; --chip-text: #c6dbf7;
+    --ok: #7fd3a0; --ok-bg: #173323; --err: #f2a49c; --err-bg: #3a1c19;
+    --map-bg: #1a1c1b; --pond: #243445; --pond-line: #6f97bd; --pond-idle: #5f5e59; --sector-line: #3d3f3c;
+    --farm-fill: #202321; --farm-line: #8a8880; --device: #f0a050; --draw: #ff8a4c; --shadow: 0 4px 16px rgba(0,0,0,.5);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface-1: #161615; --surface-2: #1f1f1d; --surface-3: #2a2a27; --text-primary: #f3f3f0; --text-secondary: #bdbcb5; --text-muted: #9c9b93;
+  --border: #3a3a36; --border-strong: #5c5b55; --accent: #7fb0ec; --accent-text: #0b1a2e; --chip: #1f3250; --chip-text: #c6dbf7;
+  --ok: #7fd3a0; --ok-bg: #173323; --err: #f2a49c; --err-bg: #3a1c19;
+  --map-bg: #1a1c1b; --pond: #243445; --pond-line: #6f97bd; --pond-idle: #5f5e59; --sector-line: #3d3f3c;
+  --farm-fill: #202321; --farm-line: #8a8880; --device: #f0a050; --draw: #ff8a4c; --shadow: 0 4px 16px rgba(0,0,0,.5);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; overflow: hidden; background: var(--map-bg); color: var(--text-primary);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+input, select, button { font: inherit; color: inherit; }
+input, select { width: 100%; padding: 7px 9px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface-1); }
+input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+
+#map { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: none; cursor: grab; }
+#map.dragging { cursor: grabbing; }
+#map.drawing { cursor: crosshair; }
+#tip { position: fixed; pointer-events: none; padding: 3px 7px; border-radius: 4px; font-size: 12px; display: none;
+  background: var(--surface-1); border: 1px solid var(--border); white-space: nowrap; z-index: 5; }
+
+.float { position: fixed; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow); z-index: 10; }
+
+/* farm + pond search, top-left */
+#searchBox { top: 16px; left: 16px; width: 300px; max-width: calc(100vw - 32px); padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+#search { padding-left: 30px; background: var(--surface-1) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23888' stroke-width='2'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='m11 11 4 4'/%3E%3C/svg%3E") no-repeat 9px center; }
+#farmInfo { font-size: 12px; color: var(--text-muted); margin: 0 2px; word-break: break-word; }
+#options { list-style: none; margin: 0; padding: 0; max-height: min(60vh, 420px); overflow: auto; display: none; }
+#options.open { display: block; }
+#options .sector { font-size: 11px; font-weight: 600; color: var(--text-muted); padding: 6px 8px 2px; text-transform: uppercase; }
+#options .opt { padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+#options .opt.active { background: var(--surface-3); }
+#options .opt[aria-selected="true"] { background: var(--accent); color: var(--accent-text); }
+#options .none { padding: 8px; color: var(--text-muted); }
+
+/* tools, top-right */
+#tools { top: 16px; right: 16px; display: flex; gap: 6px; padding: 6px; }
+#tools button { border: 1px solid var(--border); background: var(--surface-1); border-radius: 6px; padding: 5px 12px; cursor: pointer; white-space: nowrap; }
+#tools button:hover:not(:disabled) { background: var(--surface-3); }
+#tools button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+#tools button:disabled { opacity: .45; cursor: not-allowed; }
+
+/* drawing hint, bottom-centre */
+#hint { left: 50%; bottom: 16px; transform: translateX(-50%); padding: 8px 12px; font-size: 13px; display: none; align-items: center; gap: 10px; max-width: calc(100vw - 100px); }
+#hint.open { display: flex; }
+#hint button { border: 1px solid var(--border); background: var(--surface-2); border-radius: 6px; padding: 3px 10px; cursor: pointer; white-space: nowrap; }
+#hint button:disabled { opacity: .45; cursor: not-allowed; }
+#hint kbd { font: 11px ui-monospace, monospace; border: 1px solid var(--border); border-radius: 3px; padding: 0 4px; }
+
+/* create / edit form, right */
+#panel { top: 64px; right: 16px; width: 360px; max-height: calc(100vh - 80px); overflow: auto; padding: 14px; display: none; }
+#panel.open { display: block; }
+@media (max-width: 720px) {
+  #panel { top: auto; bottom: 0; right: 0; left: 0; width: auto; max-height: 60vh; border-radius: 12px 12px 0 0; }
+  #tools { top: auto; bottom: 16px; right: 16px; }
+}
+.panelhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 10px; }
+.panelhead strong { font-size: 16px; }
+.close { border: 0; background: transparent; cursor: pointer; font-size: 18px; line-height: 1; padding: 2px 6px; color: var(--text-muted); }
+.chip { display: inline-block; padding: 1px 8px; border-radius: 10px; background: var(--chip); color: var(--chip-text); font-size: 12px; margin-left: 6px; border: 0; cursor: pointer; }
+.chip:empty { display: none; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.grid .wide { grid-column: 1 / -1; }
+label { display: block; font-size: 12px; color: var(--text-secondary); }
+label span { display: block; margin-bottom: 3px; }
+.ro { background: var(--surface-3); }
+.note { font-size: 12px; color: var(--text-muted); }
+.actions { display: flex; gap: 10px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
+button.primary { padding: 8px 18px; border: 0; border-radius: 6px; background: var(--accent); color: var(--accent-text); font-weight: 600; cursor: pointer; }
+button.primary:disabled { opacity: .5; cursor: not-allowed; }
+button.secondary { padding: 8px 14px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-1); cursor: pointer; }
+.msg { padding: 8px 10px; border-radius: 6px; font-size: 13px; margin-top: 10px; }
+.msg.ok { background: var(--ok-bg); color: var(--ok); }
+.msg.err { background: var(--err-bg); color: var(--err); }
+details { margin-top: 12px; font-size: 13px; }
+pre { background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; padding: 8px; overflow: auto; font-size: 12px; max-height: 220px; white-space: pre-wrap; word-break: break-all; }
+h3 { margin: 16px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-secondary); display: flex; justify-content: space-between; align-items: baseline; }
+h3 small { text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--text-muted); }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+td, th { text-align: left; padding: 3px 4px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+th { color: var(--text-muted); font-weight: 600; }
+#pointsTable { max-height: 260px; overflow: auto; border: 1px solid var(--border); border-radius: 6px; }
+#pointsTable input { padding: 3px 5px; font: 12px ui-monospace, monospace; border-color: var(--border); }
+#pointsTable tr.on td { background: var(--chip); }
+#pointsTable td:first-child { color: var(--text-muted); width: 26px; text-align: right; }
+#pointsTable button { border: 0; background: none; cursor: pointer; color: var(--text-muted); font-size: 15px; padding: 0 4px; }
+#pointsTable button:disabled { opacity: .3; cursor: not-allowed; }
+#propsTable td:first-child { color: var(--text-muted); white-space: nowrap; width: 1%; }
+#propsTable td { word-break: break-all; }
+
+/* split pond */
+.part { border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-top: 10px; }
+.part.kept { border-color: var(--accent); }
+.parthead { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.parthead .acres { margin-left: auto; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.part .sw { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+label.radio { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-primary); margin-bottom: 6px; cursor: pointer; }
+label.radio input { width: auto; }
+
+/* zoom, bottom-left */
+#zoomBtns { left: 16px; bottom: 16px; display: flex; flex-direction: column; overflow: hidden; }
+#zoomBtns button { width: 36px; height: 36px; border: 0; background: transparent; cursor: pointer; font-size: 16px; }
+#zoomBtns button + button { border-top: 1px solid var(--border); }
+#zoomBtns button:hover { background: var(--surface-3); }
+</style>
+</head>
+<body>
+<canvas id="map" aria-label="Farm map"></canvas>
+<div id="tip"></div>
+
+<div class="float" id="searchBox">
+  <select id="farm" aria-label="Farm"><option value="">Loading farms…</option></select>
+  <input id="search" type="search" placeholder="Search pond…" autocomplete="off" role="combobox"
+    aria-expanded="false" aria-controls="options" aria-autocomplete="list" disabled>
+  <ul id="options" role="listbox"></ul>
+  <div id="farmInfo"></div>
+</div>
+
+<div class="float" id="tools">
+  <button type="button" id="satToggle" class="on" aria-pressed="true">Satellite</button>
+  <button type="button" id="newSector" disabled>+ Sector</button>
+  <button type="button" id="newPond" disabled>+ Pond</button>
+</div>
+
+<div class="float" id="hint" role="status">
+  <span id="hintText"></span>
+  <button type="button" id="hintUndo">Undo</button>
+  <button type="button" id="hintFinish">Finish</button>
+  <button type="button" id="hintCancel">Cancel</button>
+</div>
+
+<aside class="float" id="panel" aria-label="Sector / pond">
+  <div class="panelhead">
+    <div><strong id="formTitle"></strong><button type="button" class="chip" id="formSector" title="Edit this sector"></button></div>
+    <button type="button" class="close" id="closePanel" aria-label="Close">×</button>
+  </div>
+  <form id="form">
+    <div class="grid">
+      <label class="wide"><span>Name</span><input id="fName" required autocomplete="off"></label>
+      <label class="wide" id="fSectorWrap"><span>Sector</span><select id="fSector"></select></label>
+      <label><span>Acres</span><input id="fAcres" type="number" step="0.01" min="0" required></label>
+      <label><span>Drawn area (ac)</span><input id="fArea" class="ro" readonly tabindex="-1"></label>
+      <label class="wide"><span>Centre location (lat, lng) — type it or drag the ✛ marker</span>
+        <span style="display:flex;gap:6px;margin:0"><input id="fLocation" autocomplete="off" inputmode="decimal">
+        <button type="button" class="secondary" id="centerReset" title="Put the centre back in the middle of the shape" style="padding:4px 10px;white-space:nowrap">Shape centre</button></span></label>
+    </div>
+    <h3>Points <small id="pointsNote"></small></h3>
+    <div id="pointsTable"><table><thead><tr><th>#</th><th>Lat</th><th>Lng</th><th></th></tr></thead><tbody id="points"></tbody></table></div>
+    <div class="note" style="margin-top:4px">Drag corners on the map, drag a midpoint to add one, select a corner and press <b>Delete</b> to remove it.</div>
+    <div class="actions">
+      <button class="primary" id="submit" type="submit">Save</button>
+      <button class="secondary" id="resetBtn" type="button">Reset</button>
+      <button class="secondary" id="redraw" type="button">Redraw</button>
+      <button class="secondary" id="splitBtn" type="button">Split pond</button>
+    </div>
+    <div id="result"></div>
+    <div id="propsWrap"><h3>Information</h3><table id="propsTable"></table></div>
+    <details>
+      <summary>Request preview</summary>
+      <pre id="preview"></pre>
+    </details>
+  </form>
+  <div id="splitBox" hidden>
+    <div class="note">Drag the ends of the dotted line to where the pond should be cut. <kbd>Alt</kbd> skips snapping, <kbd>Esc</kbd> cancels.</div>
+    <label style="margin-top:10px"><span>Gap between ponds (m)</span><input id="splitGap" type="number" min="0" step="0.5" value="5"></label>
+    <div class="part" id="part0">
+      <div class="parthead"><span class="sw" style="background:#3b8bff"></span><b>Part 1</b><span class="acres" id="part0Acres"></span></div>
+      <label class="radio"><input type="radio" name="keep" value="0" checked>Keeps existing pond <b class="kname"></b></label>
+      <label><span>Name</span><input id="part0Name" autocomplete="off"></label>
+    </div>
+    <div class="part" id="part1">
+      <div class="parthead"><span class="sw" style="background:#ff8a3d"></span><b>Part 2</b><span class="acres" id="part1Acres"></span></div>
+      <label class="radio"><input type="radio" name="keep" value="1">Keeps existing pond <b class="kname"></b></label>
+      <label><span>Name</span><input id="part1Name" autocomplete="off"></label>
+    </div>
+    <h3>Devices</h3>
+    <label class="radio"><input type="checkbox" id="moveDevices" checked>Move devices located in the new part to the new pond</label>
+    <div id="splitDevices" class="note"></div>
+    <div id="splitMsg" class="msg err" hidden></div>
+    <div class="actions">
+      <button class="primary" id="splitOk" type="button">OK — split</button>
+      <button class="secondary" id="splitCancel" type="button">Cancel</button>
+    </div>
+    <div id="splitResult"></div>
+    <div class="note" style="margin-top:10px">The kept part stays the existing pond (same id, devices and history) with a smaller boundary; the other part is created as a new pond in the same sector.</div>
+    <details>
+      <summary>Request preview</summary>
+      <pre id="splitPreview"></pre>
+    </details>
+  </div>
+</aside>
+
+<div class="float" id="zoomBtns">
+  <button type="button" id="zoomIn" aria-label="Zoom in">+</button>
+  <button type="button" id="zoomOut" aria-label="Zoom out">−</button>
+  <button type="button" id="zoomFit" aria-label="Fit farm" title="Fit farm">⤢</button>
+</div>
+
+<script>
+// ?farmId=<id> opens a farm directly, ?api=<base> picks another server (defaults to NextVue staging).
+const params = new URLSearchParams(location.search);
+const API_BASE = (params.get('api') || 'https://staging-api.nextvue.io').replace(/\/+$/, '');
+const MAX_MAP_DISTANCE = 100000; // canvas units (scale 200000/deg ≈ 0.55 m/unit), ~55 km from the farm reference
+const SNAP_PX = 8;               // new corners snap to existing corners within this many screen px (hold Alt to skip)
+const HANDLE_PX = 8;             // grab radius of corner / midpoint handles
+const M_PER_DEG = 111320;
+const SQM_PER_ACRE = 4046.8564224;
+const HIDDEN_PROPS = ['boundaries'];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const cmpName = (a, b) => String(a ?? '').localeCompare(String(b ?? ''), undefined, { numeric: true });
+const nodeName = n => n.props.name || n.props.deviceId || n.props.id || `#${n.id}`;
+
+let farmId = null, origin = null, farmPoints = null, sectors = [], ponds = [], devices = [], selected = null;
+let outRels = new Map(); // node identity -> [{ type, node }] outgoing relationships, for moving devices on split
+
+async function getJson(path) {
+  const r = await fetch(API_BASE + path, { cache: 'no-store', headers: { Accept: 'application/json' } });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
+
+function parseBoundaries(s) {
+  try { return s ? JSON.parse(s) : null; } catch (e) { return null; }
+}
+// Raw [lat, lng] per corner in the stored order (strings kept as stored), matching canvas.points one-to-one.
+function rawCorners(b) {
+  if (!b?.points) return null;
+  const list = Array.isArray(b.points) ? b.points : Object.values(b.points);
+  const out = list.map(e => Array.isArray(e) ? [e[0], e[1]] : [e?.lat, e?.lng]);
+  return out.every(([a, c]) => Number.isFinite(Number(a)) && Number.isFinite(Number(c))) ? out : null;
+}
+
+// node.canvas { points, pos } are x/y relative to the farm reference (0,0), y pointing south.
+function buildFarm({ nodes = [], rels = [] }, id) {
+  const byId = new Map(nodes.map(n => [n.id, n]));
+  const parent = new Map();
+  outRels = new Map();
+  for (const r of rels) {
+    if (r.type.endsWith('_CONTAINS') && !parent.has(r.end)) parent.set(r.end, r.start);
+    if (byId.has(r.start) && byId.has(r.end)) (outRels.get(r.start) || outRels.set(r.start, []).get(r.start)).push({ type: r.type, node: byId.get(r.end) });
+  }
+  const sectorOf = nid => {
+    for (let p = parent.get(nid), g = 0; p != null && g < 20; p = parent.get(p), g++) if (byId.get(p)?.labels[0] === 'Sector') return byId.get(p);
+    return null;
+  };
+  const far = pts => pts.some(([x, y]) => Math.hypot(x, y) > MAX_MAP_DISTANCE);
+  const cornersFor = (n, pts) => {
+    const raw = rawCorners(parseBoundaries(n.props.boundaries));
+    return raw && pts && raw.length === pts.length ? raw : null;
+  };
+
+  const farm = nodes.find(n => n.labels.includes('Farm') && n.props.id === id);
+  farmPoints = farm?.canvas?.points || null;
+  sectors = []; ponds = []; devices = [];
+  const offMap = [];
+  for (const n of nodes) {
+    const label = n.labels[0], c = n.canvas;
+    if (label === 'Sector') {
+      // every sector is a create-pond target, even without a drawn boundary
+      const points = c?.points && !far(c.points) ? c.points : null;
+      sectors.push({ kind: 'Sector', id: n.props.id, name: nodeName(n), props: n.props, points, corners: cornersFor(n, points) });
+      continue;
+    }
+    if (label === 'Pond') {
+      const sec = sectorOf(n.id);
+      let points = c?.points || null, pos = c?.pos || (points ? centroid(points) : null);
+      // Ponds with a boundary far from the farm reference are bad data; keep them off the map so the fit stays usable.
+      if (!pos || far(points || [pos])) { offMap.push(nodeName(n)); points = null; pos = null; }
+      ponds.push({ kind: 'Pond', id: n.props.id, nid: n.id, name: nodeName(n), props: n.props, sectorId: sec?.props.id || null, sectorName: sec ? nodeName(sec) : '',
+        points, pos, corners: cornersFor(n, points) });
+    } else if (c?.pos && label !== 'Farm' && !far([c.pos])) devices.push({ name: nodeName(n), label, pos: c.pos });
+  }
+  sectors.sort((a, b) => cmpName(a.name, b.name));
+  ponds.sort((a, b) => cmpName(a.sectorName, b.sectorName) || cmpName(a.name, b.name));
+  return { farmName: farm ? nodeName(farm) : null, offMap };
+}
+
+function centroid(pts) {
+  return [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length];
+}
+
+// ---------- canvas <-> lat/lng (inverse of the Canvas Coordinates Contract) ----------
+function toLatLng([x, y]) {
+  const cosLat = Math.cos(origin.lat * Math.PI / 180);
+  return [origin.lat - y / origin.scale, origin.lng + x / (origin.scale * cosLat)];
+}
+function toCanvas(lat, lng) {
+  const cosLat = Math.cos(origin.lat * Math.PI / 180);
+  return [(lng - origin.lng) * origin.scale * cosLat, -(lat - origin.lat) * origin.scale];
+}
+// canvas x is already scaled by cos(lat), so both axes are M_PER_DEG / scale metres per unit
+function acresOf(pts) {
+  let a = 0;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) a += pts[j][0] * pts[i][1] - pts[i][0] * pts[j][1];
+  const m = M_PER_DEG / origin.scale;
+  return Math.abs(a) / 2 * m * m / SQM_PER_ACRE;
+}
+
+// ---------- satellite basemap ----------
+// Web-Mercator tiles placed through toCanvas, so they line up with the canvas coordinates at farm scale.
+const TILE_URL = (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
+const TILE_MAX_ZOOM = 19;
+const tiles = new Map();
+let satellite = true;
+
+const tileLng = (x, z) => x / 2 ** z * 360 - 180;
+const tileLat = (y, z) => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / 2 ** z))) * 180 / Math.PI;
+
+function tileImage(z, x, y) {
+  const key = `${z}/${x}/${y}`;
+  let t = tiles.get(key);
+  if (!t) {
+    if (tiles.size > 600) tiles.clear();
+    t = new Image();
+    t.onload = () => draw();
+    t.src = TILE_URL(z, x, y);
+    tiles.set(key, t);
+  }
+  return t.complete && t.naturalWidth ? t : null;
+}
+
+function drawTiles() {
+  if (!satellite || !origin) return;
+  const dpr = window.devicePixelRatio || 1;
+  const mPerPx = M_PER_DEG / origin.scale / view.scale / dpr;
+  const z = Math.max(0, Math.min(TILE_MAX_ZOOM, Math.ceil(Math.log2(156543.03 * Math.cos(origin.lat * Math.PI / 180) / mPerPx))));
+  const n = 2 ** z;
+  const [lat0, lng0] = toLatLng(toWorld(0, 0)), [lat1, lng1] = toLatLng(toWorld(innerWidth, innerHeight));
+  const tx = lng => Math.floor((lng + 180) / 360 * n);
+  const ty = lat => { const r = lat * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n); };
+  const x0 = Math.max(0, tx(lng0)), x1 = Math.min(n - 1, tx(lng1));
+  const y0 = Math.max(0, ty(lat0)), y1 = Math.min(n - 1, ty(lat1));
+  if ((x1 - x0 + 1) * (y1 - y0 + 1) > 400) return;
+  for (let x = x0; x <= x1; x++) {
+    for (let y = y0; y <= y1; y++) {
+      const img = tileImage(z, x, y);
+      if (!img) continue;
+      const [ax, ay] = toScreen(toCanvas(tileLat(y, z), tileLng(x, z)));
+      const [bx, by] = toScreen(toCanvas(tileLat(y + 1, z), tileLng(x + 1, z)));
+      // +0.5 px overlap hides seams between neighbouring tiles
+      ctx.drawImage(img, ax, ay, bx - ax + 0.5, by - ay + 0.5);
+    }
+  }
+}
+
+$('satToggle').addEventListener('click', () => {
+  satellite = !satellite;
+  $('satToggle').classList.toggle('on', satellite);
+  $('satToggle').setAttribute('aria-pressed', satellite);
+  draw();
+});
+
+// ---------- map ----------
+const canvas = $('map'), ctx = canvas.getContext('2d'), tip = $('tip');
+const view = { scale: 1, tx: 0, ty: 0 }; // screen = world * scale + t (CSS px)
+let hover = null, anim = null;
+
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const toScreen = ([x, y]) => [x * view.scale + view.tx, y * view.scale + view.ty];
+const toWorld = (sx, sy) => [(sx - view.tx) / view.scale, (sy - view.ty) / view.scale];
+
+// Screen area not covered by the floating controls, so a fitted shape isn't hidden under them.
+function freeArea() {
+  const w = innerWidth, h = innerHeight;
+  const area = { left: 16, top: 16, right: w - 16, bottom: h - 16 };
+  const r = $('searchBox').getBoundingClientRect();
+  if (w > 720) {
+    area.left = Math.max(area.left, r.right + 16);
+    if ($('panel').classList.contains('open')) area.right = $('panel').getBoundingClientRect().left - 16;
+  } else {
+    area.top = Math.max(area.top, r.bottom + 16);
+    if ($('panel').classList.contains('open')) area.bottom = $('panel').getBoundingClientRect().top - 16;
+  }
+  return area;
+}
+
+function viewFor(pts, pad) {
+  const a = freeArea();
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const w = Math.max(a.right - a.left, 80), h = Math.max(a.bottom - a.top, 80);
+  const scale = Math.min((w - pad * 2) / Math.max(maxX - minX, 1), (h - pad * 2) / Math.max(maxY - minY, 1));
+  return { scale, tx: a.left + w / 2 - (minX + maxX) / 2 * scale, ty: a.top + h / 2 - (minY + maxY) / 2 * scale };
+}
+
+function animateTo(target) {
+  cancelAnimationFrame(anim);
+  const from = { ...view }, t0 = performance.now(), dur = 450;
+  const step = now => {
+    const k = Math.min((now - t0) / dur, 1), e = 1 - (1 - k) ** 3;
+    // interpolate in log-scale so zooming feels even
+    view.scale = Math.exp(Math.log(from.scale) + (Math.log(target.scale) - Math.log(from.scale)) * e);
+    const c0 = [(innerWidth / 2 - from.tx) / from.scale, (innerHeight / 2 - from.ty) / from.scale];
+    const c1 = [(innerWidth / 2 - target.tx) / target.scale, (innerHeight / 2 - target.ty) / target.scale];
+    const cx = c0[0] + (c1[0] - c0[0]) * e, cy = c0[1] + (c1[1] - c0[1]) * e;
+    view.tx = innerWidth / 2 - cx * view.scale; view.ty = innerHeight / 2 - cy * view.scale;
+    draw();
+    if (k < 1) anim = requestAnimationFrame(step);
+  };
+  anim = requestAnimationFrame(step);
+}
+
+function fitFarm(animate = true) {
+  const pts = [...(farmPoints || []), ...sectors.flatMap(s => s.points || []), ...ponds.flatMap(p => p.points || (p.pos ? [p.pos] : [])), ...devices.map(d => d.pos)];
+  if (!pts.length) return false;
+  const v = viewFor(pts, 24);
+  if (animate) animateTo(v); else { Object.assign(view, v); draw(); }
+  return true;
+}
+
+function fitItem(o) {
+  const pts = o.points || (o.pos ? [[o.pos[0] - 150, o.pos[1] - 150], [o.pos[0] + 150, o.pos[1] + 150]] : null);
+  if (!pts) return;
+  const a = freeArea();
+  // leave room around it so its neighbours stay visible
+  animateTo(viewFor(pts, Math.min(a.right - a.left, a.bottom - a.top) * (o.kind === 'Sector' ? 0.08 : 0.25)));
+}
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(innerWidth * dpr);
+  canvas.height = Math.round(innerHeight * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw();
+}
+
+function pathOf(points, close = true) {
+  ctx.beginPath();
+  points.forEach((p, i) => { const [x, y] = toScreen(p); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+  if (close) ctx.closePath();
+}
+
+let raf = 0;
+function draw() { if (!raf) raf = requestAnimationFrame(render); }
+
+function render() {
+  raf = 0;
+  const w = innerWidth, h = innerHeight;
+  ctx.fillStyle = css('--map-bg'); ctx.fillRect(0, 0, w, h);
+  drawTiles();
+  const sat = satellite && !!origin;
+  // over imagery: light outlines and haloed labels so they read on any ground colour
+  const c = sat
+    ? { pond: 'rgba(80,160,255,.35)', line: '#6fb4ff', idle: 'rgba(255,255,255,.8)', sector: 'rgba(255,209,102,.8)', text: '#fff', muted: '#fff' }
+    : { pond: css('--pond'), line: css('--pond-line'), idle: css('--pond-idle'), sector: css('--sector-line'), text: css('--text-primary'), muted: css('--text-muted') };
+  const editing = shape?.target;
+
+  // farm boundary under the ponds
+  if (farmPoints) {
+    pathOf(farmPoints);
+    if (!sat) { ctx.fillStyle = css('--farm-fill'); ctx.fill(); }
+    ctx.strokeStyle = sat ? '#ffd166' : css('--farm-line'); ctx.lineWidth = 2; ctx.setLineDash([8, 5]); ctx.stroke(); ctx.setLineDash([]);
+  }
+  for (const s of sectors) {
+    if (!s.points || s === editing) continue;
+    pathOf(s.points);
+    ctx.strokeStyle = s === hover ? c.line : c.sector; ctx.lineWidth = s === hover ? 2.5 : sat ? 1.5 : 1; ctx.stroke();
+  }
+
+  // unselected: outline only
+  ctx.strokeStyle = c.idle;
+  for (const p of ponds) {
+    if (p === selected || p === editing || !p.pos) continue;
+    ctx.strokeStyle = p === hover ? c.line : c.idle;
+    ctx.lineWidth = p === hover ? 2.5 : 1.2;
+    if (p.points) { pathOf(p.points); ctx.stroke(); }
+    else { const [x, y] = toScreen(p.pos); ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.stroke(); }
+  }
+  // selected pond last so its outline sits on top
+  if (selected && selected !== editing && selected.pos) {
+    ctx.fillStyle = c.pond; ctx.strokeStyle = c.line; ctx.lineWidth = 2;
+    if (selected.points) { pathOf(selected.points); ctx.fill(); ctx.stroke(); }
+    else { const [x, y] = toScreen(selected.pos); ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+  }
+
+  // devices as small dots, sized with zoom within limits
+  const r = Math.min(Math.max(view.scale * 2, 1.5), 4);
+  ctx.fillStyle = css('--device');
+  for (const d of devices) {
+    const [x, y] = toScreen(d.pos);
+    if (x < -5 || y < -5 || x > w + 5 || y > h + 5) continue;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // names only where they fit inside the pond
+  ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const p of ponds) {
+    if (!p.pos || p === editing) continue;
+    const isSel = p === selected;
+    let fits = !p.points;
+    if (p.points) {
+      const xs = p.points.map(q => q[0] * view.scale);
+      fits = Math.max(...xs) - Math.min(...xs) > ctx.measureText(p.name).width + 6;
+    }
+    if (!fits && !isSel) continue;
+    const [x, y] = toScreen(p.pos), ly = p.points ? y : y - 15;
+    if (sat) { ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.strokeText(p.name, x, ly); }
+    ctx.fillStyle = isSel ? c.text : c.muted;
+    ctx.fillText(p.name, x, ly);
+  }
+
+  drawShape();
+}
+
+// the shape being drawn (open, rubber band to the cursor) or edited (closed, with corner + midpoint handles)
+function drawShape() {
+  if (!shape || !shape.verts.length) return;
+  if (split) { drawSplit(); return; }
+  const col = css('--draw'), pts = shapePts();
+  if (shape.closed) {
+    pathOf(pts);
+    ctx.globalAlpha = 0.18; ctx.fillStyle = col; ctx.fill(); ctx.globalAlpha = 1;
+    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
+    // midpoint handles
+    for (let i = 0; i < pts.length; i++) {
+      const [x, y] = toScreen(midpoint(pts, i));
+      ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = col; ctx.globalAlpha = 0.6; ctx.fill(); ctx.globalAlpha = 1;
+    }
+  } else {
+    pathOf(shape.cursor ? [...pts, shape.cursor] : pts, false);
+    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.stroke(); ctx.setLineDash([]);
+  }
+  pts.forEach((p, i) => {
+    const [x, y] = toScreen(p);
+    const big = (i === 0 && !shape.closed && pts.length >= 3) || i === shape.active;
+    ctx.beginPath(); ctx.arc(x, y, big ? 6 : 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = i === shape.active ? col : css('--surface-1'); ctx.fill();
+    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
+  });
+  // centre marker ✛
+  if (shape.closed && shape.center) {
+    const [x, y] = toScreen([shape.center.x, shape.center.y]);
+    ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fill();
+    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x - 12, y); ctx.lineTo(x + 12, y); ctx.moveTo(x, y - 12); ctx.lineTo(x, y + 12); ctx.stroke();
+  }
+}
+
+function inPolygon([x, y], pts) {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i], [xj, yj] = pts[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+// pond under the cursor, else the sector whose outline holds it
+function itemAt(sx, sy) {
+  const w = toWorld(sx, sy);
+  for (let i = ponds.length - 1; i >= 0; i--) if (ponds[i].points && inPolygon(w, ponds[i].points)) return ponds[i];
+  for (const p of ponds) {
+    if (p.points || !p.pos) continue;
+    const [x, y] = toScreen(p.pos);
+    if (Math.hypot(x - sx, y - sy) < 9) return p;
+  }
+  for (const s of sectors) if (s.points && inPolygon(w, s.points)) return s;
+  return null;
+}
+
+function zoomAt(factor, sx = innerWidth / 2, sy = innerHeight / 2) {
+  cancelAnimationFrame(anim);
+  view.tx = sx - (sx - view.tx) * factor;
+  view.ty = sy - (sy - view.ty) * factor;
+  view.scale *= factor;
+  draw();
+}
+
+// ---------- shape: drawing a new sector / pond, or editing an existing one ----------
+// shape = { kind, target (existing item or null), verts: [{ x, y, raw: [lat, lng] | null }], closed, cursor, active }
+// raw keeps a corner's stored lat/lng until it is moved, so untouched corners are saved unchanged.
+let shape = null, acresTouched = false;
+
+const shapePts = () => shape.verts.map(v => [v.x, v.y]);
+const midpoint = (pts, i) => { const a = pts[i], b = pts[(i + 1) % pts.length]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
+const vertLatLng = v => v.raw ? v.raw.map(Number) : toLatLng([v.x, v.y]);
+const fmt = v => Number(v).toFixed(7);
+
+// nearest existing corner (farm, sectors, ponds, this shape) within SNAP_PX, skipping the corner being dragged
+function snapPoint(sx, sy, noSnap, skipIdx = -1) {
+  const raw = toWorld(sx, sy);
+  if (noSnap) return raw;
+  let best = null, bd = SNAP_PX;
+  const consider = p => { const [x, y] = toScreen(p), d = Math.hypot(x - sx, y - sy); if (d < bd) { bd = d; best = p; } };
+  (farmPoints || []).forEach(consider);
+  sectors.forEach(s => s !== shape?.target && (s.points || []).forEach(consider));
+  ponds.forEach(p => p !== shape?.target && (p.points || []).forEach(consider));
+  shape?.verts.forEach((v, i) => i !== skipIdx && consider([v.x, v.y]));
+  return best ? [best[0], best[1]] : raw;
+}
+
+function startShape(kind) {
+  if (!origin) return;
+  selected = null; $('search').value = '';
+  shape = { kind, target: null, verts: [], closed: false, cursor: null, active: null };
+  $('panel').classList.remove('open');
+  canvas.classList.add('drawing');
+  updateTools();
+  draw();
+}
+
+function cancelShape() {
+  shape = null; selected = null; split = null;
+  canvas.classList.remove('drawing');
+  $('panel').classList.remove('open');
+  updateTools();
+  draw();
+}
+
+function addVertex(sx, sy, noSnap) {
+  const first = shape.verts[0];
+  if (shape.verts.length >= 3 && first) {
+    const [fx, fy] = toScreen([first.x, first.y]);
+    if (Math.hypot(fx - sx, fy - sy) < SNAP_PX + 2) { finishShape(); return; }
+  }
+  const p = snapPoint(sx, sy, noSnap);
+  const last = shape.verts[shape.verts.length - 1];
+  if (last && last.x === p[0] && last.y === p[1]) return;
+  shape.verts.push({ x: p[0], y: p[1], raw: null });
+  updateTools();
+  draw();
+}
+
+function undoVertex() {
+  if (!shape || shape.closed) return;
+  shape.verts.pop();
+  updateTools();
+  draw();
+}
+
+function finishShape() {
+  if (!shape || shape.verts.length < 3) return;
+  shape.closed = true; shape.cursor = null;
+  canvas.classList.remove('drawing');
+  updateTools();
+  openPanel();
+  draw();
+}
+
+function removeVertex(i) {
+  if (!shape?.closed || shape.verts.length <= 3 || i == null) return;
+  shape.verts.splice(i, 1);
+  shape.active = null;
+  shapeChanged(true);
+}
+
+function updateTools() {
+  const ready = !!origin;
+  $('newSector').disabled = !ready; $('newPond').disabled = !ready || !sectors.length;
+  $('newPond').title = ready && !sectors.length ? 'Create a sector first' : '';
+  $('newSector').classList.toggle('on', shape?.kind === 'Sector' && !shape.target);
+  $('newPond').classList.toggle('on', shape?.kind === 'Pond' && !shape.target);
+  const drawing = shape && !shape.closed;
+  $('hint').classList.toggle('open', !!drawing);
+  if (drawing) {
+    const n = shape.verts.length;
+    $('hintText').innerHTML = `${shape.target ? 'Redraw' : 'New'} ${shape.kind.toLowerCase()}: ${n ? `${n} point${n === 1 ? '' : 's'}. ` : ''}Click to add corners, click the first corner or <kbd>Enter</kbd> to finish. <kbd>Alt</kbd> skips snapping.`;
+    $('hintUndo').disabled = !n;
+    $('hintFinish').disabled = n < 3;
+  }
+}
+
+$('newSector').addEventListener('click', () => shape?.kind === 'Sector' && !shape.target ? cancelShape() : startShape('Sector'));
+$('newPond').addEventListener('click', () => shape?.kind === 'Pond' && !shape.target ? cancelShape() : startShape('Pond'));
+$('hintUndo').addEventListener('click', undoVertex);
+$('hintFinish').addEventListener('click', finishShape);
+$('hintCancel').addEventListener('click', () => shape?.target ? openEdit(shape.target, false) : cancelShape());
+document.addEventListener('keydown', e => {
+  if (split && e.key === 'Escape') { endSplit(); return; }
+  if (!shape || split || e.target.closest('input, select, textarea')) return;
+  if (e.key === 'Escape') cancelShape();
+  else if (!shape.closed && (e.key === 'Backspace' || (e.key === 'z' && (e.ctrlKey || e.metaKey)))) { e.preventDefault(); undoVertex(); }
+  else if (!shape.closed && e.key === 'Enter') finishShape();
+  else if (shape.closed && (e.key === 'Delete' || e.key === 'Backspace') && shape.active != null) { e.preventDefault(); removeVertex(shape.active); }
+});
+
+// ---------- panel: create / edit ----------
+function openEdit(item, fit) {
+  split = null;
+  selected = item.kind === 'Pond' ? item : null;
+  $('search').value = item.kind === 'Pond' ? item.name : '';
+  // no stored boundary: start straight in drawing mode
+  canvas.classList.toggle('drawing', !item.points);
+  shape = {
+    kind: item.kind, target: item, closed: !!item.points, cursor: null, active: null,
+    verts: (item.points || []).map((p, i) => ({ x: p[0], y: p[1], raw: item.corners ? item.corners[i] : null })),
+  };
+  // the stored "lat,lng" location is the centre until it is moved
+  const loc = String(item.props.location ?? '').split(',').map(s => s.trim());
+  if (loc.length === 2 && loc.every(s => s !== '' && Number.isFinite(Number(s)))) {
+    const [x, y] = toCanvas(Number(loc[0]), Number(loc[1]));
+    shape.center = { x, y, raw: loc };
+  }
+  updateTools();
+  openPanel();
+  if (fit) fitItem(item); else draw();
+}
+
+function openPanel() {
+  const t = shape.target, isPond = shape.kind === 'Pond';
+  $('formTitle').textContent = t ? t.name : `New ${shape.kind.toLowerCase()}`;
+  $('formSector').textContent = t && isPond ? t.sectorName : '';
+  $('fSectorWrap').hidden = !isPond || !!t;
+  $('fSector').required = isPond && !t;
+  if (isPond && !t) {
+    // default to the sector whose boundary holds the pond's centre
+    const mid = centroid(shapePts());
+    const inside = sectors.find(s => s.points && inPolygon(mid, s.points));
+    $('fSector').innerHTML = (inside ? '' : '<option value="">Select sector…</option>') +
+      sectors.map(s => `<option value="${esc(s.id)}"${s === inside ? ' selected' : ''}>${esc(s.name)}</option>`).join('');
+  }
+  $('fName').value = t ? t.name : '';
+  acresTouched = !!t && t.props.acres != null;
+  $('fAcres').value = acresTouched ? t.props.acres : shape.verts.length >= 3 ? acresOf(shapePts()).toFixed(2) : '';
+  $('submit').textContent = t ? 'Save' : 'Create';
+  $('resetBtn').hidden = !t;
+  $('redraw').textContent = t ? 'Redraw shape' : 'Redraw';
+  $('splitBtn').hidden = !(t && isPond && shape.closed);
+  $('splitBtn').disabled = !t?.sectorId;
+  $('splitBtn').title = t?.sectorId ? '' : 'Pond has no sector to create the other part in';
+  $('form').hidden = false; $('splitBox').hidden = true;
+  $('result').innerHTML = '';
+  $('propsWrap').hidden = !t;
+  if (t) {
+    $('propsTable').innerHTML = Object.entries(t.props)
+      .filter(([k]) => !HIDDEN_PROPS.includes(k))
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(formatProp(v))}</td></tr>`).join('');
+  }
+  $('panel').classList.add('open');
+  shapeChanged(false);
+  if (!t) $('fName').focus();
+}
+
+// Neo4j temporal values arrive as {year, month, day, hour, …}
+function formatProp(v) {
+  if (v && typeof v === 'object' && 'year' in v) {
+    const p = n => String(n ?? 0).padStart(2, '0');
+    return `${v.year}-${p(v.month)}-${p(v.day)}` + ('hour' in v ? ` ${p(v.hour)}:${p(v.minute)}:${p(v.second)}` : '') + (v.timeZoneId ? ` ${v.timeZoneId}` : '');
+  }
+  return typeof v === 'object' ? JSON.stringify(v) : v;
+}
+
+// refreshes everything derived from the corners; moved = the geometry differs from what was loaded
+function shapeChanged(moved) {
+  if (moved) shape.dirty = true;
+  const has = shape.verts.length >= 3;
+  const area = has ? acresOf(shapePts()) : 0;
+  $('fArea').value = has ? area.toFixed(2) : '';
+  if (!acresTouched && has) $('fAcres').value = area.toFixed(2);
+  // the centre follows the shape until it is placed by hand
+  if (has && !shape.centerPinned && (moved || !shape.center)) {
+    const [x, y] = centroid(shapePts());
+    shape.center = { x, y, raw: null };
+    if (moved) shape.centerChanged = true;
+  }
+  showCenter();
+  $('pointsNote').textContent = shape.verts.length ? `${shape.verts.length} corners` : shape.target ? 'no boundary — use Redraw shape' : '';
+  renderPoints();
+  updatePreview();
+  draw();
+}
+
+function renderPoints() {
+  const canDel = shape.closed && shape.verts.length > 3;
+  $('points').innerHTML = shape.verts.map((v, i) => {
+    const [lat, lng] = vertLatLng(v);
+    return `<tr data-i="${i}" class="${i === shape.active ? 'on' : ''}"><td>${i + 1}</td>` +
+      `<td><input data-f="lat" inputmode="decimal" value="${esc(v.raw ? v.raw[0] : fmt(lat))}"></td>` +
+      `<td><input data-f="lng" inputmode="decimal" value="${esc(v.raw ? v.raw[1] : fmt(lng))}"></td>` +
+      `<td><button type="button" data-del="${i}" title="Remove corner"${canDel ? '' : ' disabled'}>×</button></td></tr>`;
+  }).join('');
+}
+
+$('points').addEventListener('change', e => {
+  const tr = e.target.closest('tr[data-i]');
+  if (!tr) return;
+  const i = +tr.dataset.i, v = shape.verts[i];
+  const lat = Number(tr.querySelector('[data-f=lat]').value), lng = Number(tr.querySelector('[data-f=lng]').value);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) { renderPoints(); return; }
+  [v.x, v.y] = toCanvas(lat, lng);
+  v.raw = [lat, lng];
+  shapeChanged(true);
+});
+$('points').addEventListener('click', e => {
+  const del = e.target.closest('button[data-del]');
+  if (del) { removeVertex(+del.dataset.del); return; }
+  const tr = e.target.closest('tr[data-i]');
+  if (tr) { shape.active = +tr.dataset.i; renderPoints(); draw(); }
+});
+
+// ---------- centre location ----------
+// shape.center = { x, y, raw: [lat, lng] as stored / typed | null }; centerPinned = placed by hand, centerChanged = needs saving
+const centerLatLng = () => shape.center.raw ? shape.center.raw.map(Number) : toLatLng([shape.center.x, shape.center.y]);
+const centerValue = () => shape.center.raw ? shape.center.raw.join(',') : toLatLng([shape.center.x, shape.center.y]).join(',');
+
+function showCenter() {
+  if (document.activeElement === $('fLocation')) return;
+  $('fLocation').value = !shape.center ? '' : shape.center.raw ? shape.center.raw.join(', ') : centerLatLng().map(v => v.toFixed(7)).join(', ');
+}
+
+function setCenter(x, y, raw, pinned) {
+  shape.center = { x, y, raw };
+  shape.centerPinned = pinned;
+  shape.centerChanged = true;
+  showCenter();
+  updatePreview();
+  draw();
+}
+
+$('fLocation').addEventListener('change', () => {
+  const parts = $('fLocation').value.split(',').map(s => s.trim());
+  const [lat, lng] = parts.map(Number);
+  if (parts.length !== 2 || !parts.every(Boolean) || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+    $('fLocation').blur(); showCenter(); return;
+  }
+  const [x, y] = toCanvas(lat, lng);
+  setCenter(x, y, parts, true);
+});
+// Enter applies the typed centre instead of submitting the form with the old one
+$('fLocation').addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  $('fLocation').dispatchEvent(new Event('change'));
+});
+$('centerReset').addEventListener('click', () => {
+  if (shape.verts.length < 3) return;
+  const [x, y] = centroid(shapePts());
+  setCenter(x, y, null, false);
+});
+
+$('fAcres').addEventListener('input', () => { acresTouched = $('fAcres').value !== ''; });
+$('closePanel').addEventListener('click', cancelShape);
+$('formSector').addEventListener('click', () => {
+  const s = sectors.find(x => x.id === shape?.target?.sectorId);
+  if (s) openEdit(s, true);
+});
+$('redraw').addEventListener('click', () => {
+  const target = shape.target;
+  shape = { kind: shape.kind, target, verts: [], closed: false, cursor: null, active: null, dirty: true };
+  canvas.classList.add('drawing');
+  $('panel').classList.remove('open');
+  updateTools();
+  draw();
+});
+$('resetBtn').addEventListener('click', () => { if (shape?.target) openEdit(shape.target, false); });
+
+// Same property shapes as existing nodes: sector boundaries.points is [[lat, lng]…],
+// pond boundaries.points is {"1": {lat, lng, key}…} with string coordinates plus pondName / pondPosition.
+// position: the pond's centre [lat, lng] when known; otherwise keep the stored one while it is still inside the pond
+function buildBoundaries(kind, name, verts, oldBoundaries, position = null) {
+  const old = parseBoundaries(oldBoundaries) || {};
+  const pts = verts.map(v => [v.x, v.y]);
+  const corners = verts.map(v => v.raw ? v.raw : toLatLng([v.x, v.y]));
+  if (kind === 'Sector') return { ...old, points: corners.map(([a, b]) => [Number(a), Number(b)]) };
+  const points = {};
+  corners.forEach(([lat, lng], i) => { points[i + 1] = { lat: String(lat), lng: String(lng), key: String(i + 1) }; });
+  if (position) return { ...old, pondName: name, pondPosition: position, points };
+  const oldPos = Array.isArray(old.pondPosition) ? old.pondPosition.map(Number) : null;
+  const keepPos = oldPos && inPolygon(toCanvas(oldPos[0], oldPos[1]), pts);
+  return { ...old, pondName: name, pondPosition: keepPos ? old.pondPosition : toLatLng(centroid(pts)), points };
+}
+
+function buildRequest() {
+  const t = shape.target, name = $('fName').value.trim(), acres = Number($('fAcres').value) || 0;
+  const geometry = shape.verts.length >= 3 && (!t || shape.dirty);
+  const properties = {};
+  if (!t || name !== t.name) properties.name = name;
+  if (!t || acres !== Number(t.props.acres)) properties.acres = acres;
+  const centre = !!shape.center && (!t || geometry || shape.centerChanged);
+  if (centre) properties.location = centerValue();
+  if (geometry) {
+    properties.boundaries = JSON.stringify(buildBoundaries(shape.kind, name, shape.verts, t?.props.boundaries, shape.center ? centerLatLng() : null));
+  } else if (t && shape.kind === 'Pond' && (properties.name || centre) && t.props.boundaries) {
+    // a rename also renames boundaries.pondName; a moved centre also moves boundaries.pondPosition
+    properties.boundaries = JSON.stringify({ ...parseBoundaries(t.props.boundaries), pondName: name, ...(centre ? { pondPosition: centerLatLng() } : {}) });
+  }
+  if (t) return { url: '/api/bo/updateNode', body: { nodeType: shape.kind, nodeId: t.id, properties } };
+  if (shape.kind === 'Sector') return { url: '/api/bo/createNodeRelation', body: { parentNodeType: 'Farm', parentNodeId: farmId, nodeType: 'Sector', nodeRelation: 'FARM_CONTAINS', properties } };
+  return { url: '/api/bo/createNodeRelation', body: { parentNodeType: 'Sector', parentNodeId: $('fSector').value, nodeType: 'Pond', nodeRelation: 'SECTOR_CONTAINS', properties } };
+}
+
+function updatePreview() {
+  if (!shape) return;
+  const req = buildRequest(), p = req.body.properties;
+  const shown = p.boundaries ? { ...p, boundaries: JSON.parse(p.boundaries) } : p;
+  const empty = !Object.keys(p).length;
+  $('submit').disabled = (!!shape.target && empty) || shape.verts.length < 3 && !shape.target;
+  $('preview').textContent = empty ? 'No changes.' : `POST ${API_BASE}${req.url}\n` + JSON.stringify({ ...req.body, properties: shown }, null, 2);
+}
+$('form').addEventListener('input', updatePreview);
+
+$('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!shape || !$('form').reportValidity()) return;
+  const t = shape.target, kind = shape.kind;
+  const req = buildRequest(), name = $('fName').value.trim();
+  if (!Object.keys(req.body.properties).length) return;
+  const dup = (kind === 'Sector' ? sectors : ponds).some(x => x !== t && x.name.toLowerCase() === name.toLowerCase());
+  if (dup && !confirm(`A ${kind.toLowerCase()} named "${name}" already exists on this farm. Save anyway?`)) return;
+  $('submit').disabled = true;
+  let ok = false, text;
+  try {
+    const r = await fetch(API_BASE + req.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(req.body) });
+    text = await r.text();
+    ok = r.ok;
+    if (!ok) text = `HTTP ${r.status}: ${text}`;
+  } catch (err) { text = err.message; }
+  if (!ok) {
+    $('submit').disabled = false;
+    $('result').innerHTML = `<div class="msg err">Failed — ${esc(text)}</div>`;
+    return;
+  }
+  let id = t?.id || null;
+  if (!id) { try { id = JSON.parse(text)?.data?.id || null; } catch (err) { id = null; } }
+  await loadFarm(farmId, true);
+  const item = (kind === 'Sector' ? sectors : ponds).find(x => x.id === id) || (kind === 'Sector' ? sectors : ponds).find(x => x.name === name);
+  if (item) {
+    openEdit(item, false);
+    $('result').innerHTML = `<div class="msg ok">${t ? 'Saved' : 'Created'} ${esc(kind.toLowerCase())} ${esc(name)}.</div>`;
+  }
+});
+
+// ---------- split pond ----------
+// split = { a, b: cut-line ends (canvas), keep: part index that stays the existing pond, newName, parts: [verts, verts] | null, hits }
+let split = null;
+const SPLIT_COLORS = ['#3b8bff', '#ff8a3d'];
+
+// where segment a→b crosses edge p→q, as t along the edge in [0, 1); null when it doesn't
+function edgeHit(p, q, a, b) {
+  const r = [q[0] - p[0], q[1] - p[1]], s = [b[0] - a[0], b[1] - a[1]];
+  const den = r[0] * s[1] - r[1] * s[0];
+  if (Math.abs(den) < 1e-12) return null;
+  const ap = [a[0] - p[0], a[1] - p[1]];
+  const t = (ap[0] * s[1] - ap[1] * s[0]) / den, u = (ap[0] * r[1] - ap[1] * r[0]) / den;
+  return t >= 0 && t < 1 && u >= 0 && u <= 1 ? t : null;
+}
+
+// Cuts verts along segment a→b into two parts; parts is null unless it crosses the boundary exactly twice.
+// Original corners are shared, so their stored lat/lng carry into both parts.
+function cutPolygon(vs, a, b) {
+  const n = vs.length, hits = [];
+  for (let i = 0; i < n; i++) {
+    const p = vs[i], q = vs[(i + 1) % n];
+    const t = edgeHit([p.x, p.y], [q.x, q.y], a, b);
+    if (t == null) continue;
+    hits.push({ i, v: t < 1e-9 ? p : { x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t, raw: null } });
+  }
+  if (hits.length !== 2) return { hits: hits.length, parts: null };
+  const [h1, h2] = hits;
+  const p1 = [h1.v], p2 = [h2.v];
+  for (let k = h1.i + 1; k <= h2.i; k++) p1.push(vs[k]);
+  p1.push(h2.v);
+  for (let k = h2.i + 1; k <= n + h1.i; k++) p2.push(vs[k % n]);
+  p2.push(h1.v);
+  const clean = list => list.filter((v, k) => { const w = list[(k + 1) % list.length]; return w !== v && (w.x !== v.x || w.y !== v.y); });
+  const parts = [clean(p1), clean(p2)];
+  return { hits: 2, parts: parts.every(p => p.length >= 3 && acresOf(p.map(v => [v.x, v.y])) > 0.001) ? parts : null };
+}
+
+// split.base = the plain cut (decides which part devices go to); split.parts = each part trimmed back
+// half the gap from the cut line, i.e. cut again along the line shifted toward that part, keeping that side.
+function computeSplit() {
+  const base = cutPolygon(shape.verts, split.a, split.b);
+  split.hits = base.hits; split.base = base.parts; split.parts = null; split.gapTooBig = false;
+  if (!base.parts) return;
+  const half = (Number(split.gap) || 0) * origin.scale / M_PER_DEG / 2;
+  if (!half) { split.parts = base.parts; return; }
+  const dx = split.b[0] - split.a[0], dy = split.b[1] - split.a[1], len = Math.hypot(dx, dy);
+  const nrm = [-dy / len, dx / len];
+  const sideOf = (part, o) => { const [cx, cy] = centroid(part.map(v => [v.x, v.y])); return Math.sign((cx - o[0]) * nrm[0] + (cy - o[1]) * nrm[1]) || 1; };
+  const parts = base.parts.map(part => {
+    const s = sideOf(part, split.a);
+    const off = [nrm[0] * half * s, nrm[1] * half * s];
+    const a = [split.a[0] + off[0], split.a[1] + off[1]], b = [split.b[0] + off[0], split.b[1] + off[1]];
+    return cutPolygon(shape.verts, a, b).parts?.find(p => sideOf(p, a) === s) || null;
+  });
+  if (parts.every(Boolean)) split.parts = parts; else split.gapTooBig = true;
+}
+
+const childrenOf = (nid, type) => (outRels.get(nid) || []).filter(c => c.type === type).map(c => c.node);
+const NODE_META_PROPS = ['id', 'createdAt', 'updatedAt'];
+
+// Which of the pond's locations move to the new part, keeping the zone structure:
+// a zone whose locations all fall in the new part moves as is (same id); a zone with locations on both sides
+// gets a same-named zone in the new pond holding the moving ones. Locations without a position stay.
+function devicePlan(newPts) {
+  const pond = shape.target;
+  const inNew = n => !!n.canvas?.pos && inPolygon(n.canvas.pos, newPts);
+  const plan = { relink: [], mirror: [], direct: [], all: [], moving: new Set(), warnings: [] };
+  for (const child of childrenOf(pond.nid, 'POND_CONTAINS')) {
+    if (child.labels[0] !== 'Zone') {
+      if (!child.canvas?.pos) continue;
+      plan.all.push(child);
+      if (inNew(child)) plan.direct.push(child);
+      continue;
+    }
+    const locs = childrenOf(child.id, 'ZONE_CONTAINS');
+    plan.all.push(...locs);
+    const moving = locs.filter(inNew);
+    if (!moving.length) continue;
+    if (moving.length === locs.length) plan.relink.push({ zone: child, locs });
+    else plan.mirror.push({ zone: child, moving });
+  }
+  [...plan.relink.flatMap(z => z.locs), ...plan.mirror.flatMap(z => z.moving), ...plan.direct].forEach(n => plan.moving.add(n.id));
+  // a hydrophone and the feeders it operates should stay in one pond
+  const ids = new Set(plan.all.map(n => n.id));
+  for (const loc of plan.all) {
+    for (const op of childrenOf(loc.id, 'OPERATES')) {
+      if (ids.has(op.id) && plan.moving.has(loc.id) !== plan.moving.has(op.id)) plan.warnings.push(`${nodeName(loc)} operates ${nodeName(op)}, which ends up in the other pond.`);
+    }
+  }
+  return plan;
+}
+
+function renderDevicePlan() {
+  const p = split.plan;
+  if (!p) { $('splitDevices').textContent = ''; return; }
+  const names = list => list.map(n => esc(nodeName(n))).sort(cmpName).join(', ');
+  const lines = [
+    ...p.relink.map(z => `Zone <b>${esc(nodeName(z.zone))}</b> moves to the new pond with ${names(z.locs)}.`),
+    ...p.mirror.map(z => `Zone <b>${esc(nodeName(z.zone))}</b> splits: new zone <b>${esc(nodeName(z.zone))}</b> in the new pond gets ${names(z.moving)}.`),
+    ...(p.direct.length ? [`Moves to the new pond: ${names(p.direct)}.`] : []),
+  ];
+  const stay = p.all.length - p.moving.size;
+  $('splitDevices').innerHTML = !p.all.length ? 'This pond has no positioned devices.'
+    : (lines.length ? lines.join('<br>') : 'No device locations fall in the new part.') + `<br>${stay} location${stay === 1 ? '' : 's'} stay with ${esc(shape.target.name)}.` +
+      p.warnings.map(w => `<br><span style="color:var(--err)">⚠ ${esc(w)}</span>`).join('');
+}
+
+function startSplit() {
+  const pts = shapePts();
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const [cx, cy] = centroid(pts);
+  const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
+  const pad = 20 / view.scale;
+  // start across the pond's long side, through its centre, ends just outside the boundary
+  const a = w >= h ? [cx, Math.min(...ys) - pad] : [Math.min(...xs) - pad, cy];
+  const b = w >= h ? [cx, Math.max(...ys) + pad] : [Math.max(...xs) + pad, cy];
+  shape.active = null;
+  split = { a, b, keep: 0, newName: '', parts: null, base: null, hits: 0, plan: null, gap: Number($('splitGap').value) || 0 };
+  $('moveDevices').checked = true;
+  computeSplit();
+  $('form').hidden = true; $('splitBox').hidden = false;
+  $('splitResult').innerHTML = '';
+  document.querySelector('input[name=keep][value="0"]').checked = true;
+  document.querySelectorAll('#splitBox .kname').forEach(el => { el.textContent = shape.target.name; });
+  renderSplit();
+  $(`part1Name`).focus();
+}
+
+function endSplit() {
+  split = null;
+  $('form').hidden = false; $('splitBox').hidden = true;
+  draw();
+}
+
+function splitProps(verts, name, oldBoundaries) {
+  const pts = verts.map(v => [v.x, v.y]);
+  return {
+    acres: Number(acresOf(pts).toFixed(2)),
+    location: toLatLng(centroid(pts)).join(','),
+    boundaries: JSON.stringify(buildBoundaries('Pond', name, verts, oldBoundaries)),
+  };
+}
+
+function splitRequests() {
+  const t = shape.target, keep = split.keep, name = split.newName.trim();
+  return [
+    { url: '/api/bo/createNodeRelation', body: { parentNodeType: 'Sector', parentNodeId: t.sectorId, nodeType: 'Pond', nodeRelation: 'SECTOR_CONTAINS',
+      properties: { name, ...splitProps(split.parts[1 - keep], name, null) } } },
+    { url: '/api/bo/updateNode', body: { nodeType: 'Pond', nodeId: t.id, properties: splitProps(split.parts[keep], t.name, t.props.boundaries) } },
+  ];
+}
+
+function renderSplit() {
+  const ok = !!split.parts;
+  [0, 1].forEach(k => {
+    $(`part${k}`).classList.toggle('kept', split.keep === k);
+    $(`part${k}Acres`).textContent = ok ? `${acresOf(split.parts[k].map(v => [v.x, v.y])).toFixed(2)} ac` : '—';
+    const inp = $(`part${k}Name`);
+    inp.disabled = split.keep === k;
+    inp.value = split.keep === k ? shape.target.name : split.newName;
+    inp.placeholder = split.keep === k ? '' : 'Name for the new pond';
+  });
+  $('splitMsg').hidden = ok;
+  $('splitMsg').textContent = split.gapTooBig
+    ? 'The gap is too wide for where the line cuts the pond. Reduce the gap or move the line.'
+    : split.hits > 2
+      ? 'The line crosses the pond boundary more than twice. Shorten or move it so it cuts the pond into exactly two parts.'
+      : 'Move the line so it crosses the pond from one edge to another.';
+  $('splitOk').disabled = !ok || !split.newName.trim();
+  split.plan = ok ? devicePlan(split.base[1 - split.keep].map(v => [v.x, v.y])) : null;
+  renderDevicePlan();
+  if (ok) {
+    const reqs = splitRequests();
+    $('splitPreview').textContent = reqs.map(r => `POST ${API_BASE}${r.url}\n` +
+      JSON.stringify({ ...r.body, properties: { ...r.body.properties, boundaries: JSON.parse(r.body.properties.boundaries) } }, null, 2)).join('\n\n');
+  } else $('splitPreview').textContent = '';
+  draw();
+}
+
+function drawSplit() {
+  const col = css('--draw');
+  if (split.parts) {
+    // original outline, faint, so the gap reads as removed area
+    pathOf(shapePts());
+    ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]);
+    split.parts.forEach((part, k) => {
+      const pts = part.map(v => [v.x, v.y]);
+      pathOf(pts);
+      ctx.globalAlpha = split.keep === k ? 0.4 : 0.28; ctx.fillStyle = SPLIT_COLORS[k]; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = SPLIT_COLORS[k]; ctx.lineWidth = 2; ctx.stroke();
+      const name = split.keep === k ? shape.target.name : (split.newName.trim() || 'new pond');
+      const [x, y] = toScreen(centroid(pts));
+      ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const label = `${k + 1} · ${name}`;
+      ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.strokeText(label, x, y);
+      ctx.fillStyle = '#fff'; ctx.fillText(label, x, y);
+    });
+  } else {
+    pathOf(shapePts());
+    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
+  }
+  // the pond's device locations, coloured by the part they end up in
+  if (split.plan) {
+    const moveOn = $('moveDevices').checked;
+    for (const n of split.plan.all) {
+      const [x, y] = toScreen(n.canvas.pos);
+      const k = moveOn && split.plan.moving.has(n.id) ? 1 - split.keep : split.keep;
+      ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = SPLIT_COLORS[k]; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+  }
+  // the cut line: dark under white dashes so it reads on imagery and plain background
+  const [ax, ay] = toScreen(split.a), [bx, by] = toScreen(split.b);
+  ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by);
+  ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 4; ctx.stroke();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.setLineDash([6, 5]); ctx.stroke(); ctx.setLineDash([]);
+  for (const [x, y] of [[ax, ay], [bx, by]]) {
+    ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.stroke();
+  }
+}
+
+function splitEndAt(sx, sy) {
+  if (!split) return null;
+  for (const end of ['a', 'b']) {
+    const [x, y] = toScreen(split[end]);
+    if (Math.hypot(x - sx, y - sy) <= HANDLE_PX + 3) return end;
+  }
+  return null;
+}
+
+$('splitBtn').addEventListener('click', startSplit);
+$('splitCancel').addEventListener('click', endSplit);
+$('splitBox').addEventListener('change', e => {
+  if (e.target.id === 'moveDevices') { draw(); return; }
+  if (e.target.name !== 'keep') return;
+  split.keep = Number(e.target.value);
+  renderSplit();
+});
+$('splitBox').addEventListener('input', e => {
+  if (e.target.id === 'splitGap') {
+    split.gap = Math.max(0, Number(e.target.value) || 0);
+    computeSplit();
+    renderSplit();
+    e.target.focus();
+    return;
+  }
+  if (!/^part\dName$/.test(e.target.id)) return;
+  split.newName = e.target.value;
+  $('splitOk').disabled = !split.parts || !split.newName.trim();
+  if (split.parts) renderSplit();
+  e.target.focus();
+});
+
+$('splitOk').addEventListener('click', async () => {
+  if (!split?.parts || !split.newName.trim()) return;
+  const t = shape.target, name = split.newName.trim();
+  if (ponds.some(p => p.name.toLowerCase() === name.toLowerCase()) && !confirm(`A pond named "${name}" already exists on this farm. Create another?`)) return;
+  const [create, update] = splitRequests();
+  const post = async ({ url, body }) => {
+    try {
+      const r = await fetch(API_BASE + url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const text = await r.text();
+      return { ok: r.ok, text: r.ok ? text : `HTTP ${r.status}: ${text}` };
+    } catch (err) { return { ok: false, text: err.message }; }
+  };
+  $('splitOk').disabled = true;
+  // create the new part first: if the second call fails the area is covered twice rather than lost
+  const c = await post(create);
+  if (!c.ok) {
+    $('splitOk').disabled = false;
+    $('splitResult').innerHTML = `<div class="msg err">Creating ${esc(name)} failed — nothing was changed. ${esc(c.text)}</div>`;
+    return;
+  }
+  const u = await post(update);
+  if (!u.ok) {
+    $('splitResult').innerHTML = `<div class="msg err">Created ${esc(name)}, but updating ${esc(t.name)} failed, so its boundary still covers both parts. ${esc(u.text)}</div>`;
+    return;
+  }
+  let moved = '';
+  if ($('moveDevices').checked && split.plan?.moving.size) {
+    let newPondId = null;
+    try { newPondId = JSON.parse(c.text)?.data?.id || null; } catch (err) { newPondId = null; }
+    const res = newPondId ? await moveDevices(split.plan, t.id, newPondId, post)
+      : { ok: false, done: 0, error: 'the create response had no pond id' };
+    if (!res.ok) {
+      $('splitResult').innerHTML = `<div class="msg err">Split saved, but moving devices stopped after ${res.done} change${res.done === 1 ? '' : 's'}: ${esc(res.error)}. ` +
+        `Anything not yet moved is still under ${esc(t.name)}; reload and move the rest by hand.</div>`;
+      return;
+    }
+    moved = ` Moved ${split.plan.moving.size} device location${split.plan.moving.size === 1 ? '' : 's'}.`;
+  }
+  split = null;
+  await loadFarm(farmId, true);
+  const kept = ponds.find(p => p.id === t.id);
+  if (kept) {
+    openEdit(kept, false);
+    $('result').innerHTML = `<div class="msg ok">Split ${esc(t.name)} into ${esc(t.name)} and ${esc(name)}.${moved}</div>`;
+  }
+});
+
+// Re-parents locations only: every link is added under the new parent before the old one is removed,
+// so nothing is left detached; location / device nodes and their own relationships are untouched.
+async function moveDevices(plan, oldPondId, newPondId, post) {
+  let done = 0;
+  const rel = (fromNodeType, fromNodeId, node, relation) =>
+    ({ fromNodeType, fromNodeId, toNodeType: node.labels[0], toNodeId: node.props.id, relation });
+  const move = async (add, del) => {
+    const a = await post({ url: '/api/bo/addRelationBetweenNodes', body: add });
+    if (!a.ok) throw new Error(a.text);
+    const d = await post({ url: '/api/bo/deleteRelationBetweenNodes', body: del });
+    if (!d.ok) throw new Error(d.text);
+    done++;
+  };
+  const status = text => { $('splitResult').innerHTML = `<div class="msg ok">${esc(text)}</div>`; };
+  try {
+    for (const { zone } of plan.relink) {
+      status(`Moving zone ${nodeName(zone)}…`);
+      await move(rel('Pond', newPondId, zone, 'POND_CONTAINS'), rel('Pond', oldPondId, zone, 'POND_CONTAINS'));
+    }
+    for (const { zone, moving } of plan.mirror) {
+      status(`Creating zone ${nodeName(zone)} in the new pond…`);
+      const properties = Object.fromEntries(Object.entries(zone.props)
+        .filter(([k, v]) => !NODE_META_PROPS.includes(k) && ['string', 'number', 'boolean'].includes(typeof v)));
+      const z = await post({ url: '/api/bo/createNodeRelation', body: { parentNodeType: 'Pond', parentNodeId: newPondId, nodeType: 'Zone', nodeRelation: 'POND_CONTAINS', properties } });
+      if (!z.ok) throw new Error(z.text);
+      const newZoneId = JSON.parse(z.text)?.data?.id;
+      if (!newZoneId) throw new Error(`no id returned for the new zone ${nodeName(zone)}`);
+      done++;
+      for (const loc of moving) {
+        status(`Moving ${nodeName(loc)}…`);
+        await move(rel('Zone', newZoneId, loc, 'ZONE_CONTAINS'), rel('Zone', zone.props.id, loc, 'ZONE_CONTAINS'));
+      }
+    }
+    for (const loc of plan.direct) {
+      status(`Moving ${nodeName(loc)}…`);
+      await move(rel('Pond', newPondId, loc, 'POND_CONTAINS'), rel('Pond', oldPondId, loc, 'POND_CONTAINS'));
+    }
+    return { ok: true, done };
+  } catch (err) {
+    return { ok: false, done, error: err.message };
+  }
+}
+
+// ---------- pointer ----------
+// drag = pan ({ x, y, tx, ty }), corner drag ({ vertex }) or cut-line end drag ({ splitEnd })
+let drag = null;
+
+function handleAt(sx, sy) {
+  if (!shape?.closed || split) return null;
+  if (shape.center) {
+    const [x, y] = toScreen([shape.center.x, shape.center.y]);
+    if (Math.hypot(x - sx, y - sy) <= HANDLE_PX + 2) return { center: true };
+  }
+  const pts = shapePts();
+  for (let i = pts.length - 1; i >= 0; i--) {
+    const [x, y] = toScreen(pts[i]);
+    if (Math.hypot(x - sx, y - sy) <= HANDLE_PX) return { vertex: i };
+  }
+  for (let i = 0; i < pts.length; i++) {
+    const [x, y] = toScreen(midpoint(pts, i));
+    if (Math.hypot(x - sx, y - sy) <= HANDLE_PX) return { mid: i };
+  }
+  return null;
+}
+
+canvas.addEventListener('pointerdown', e => {
+  cancelAnimationFrame(anim);
+  closeOptions();
+  canvas.setPointerCapture(e.pointerId);
+  const end = splitEndAt(e.clientX, e.clientY);
+  if (end) { drag = { splitEnd: end, x: e.clientX, y: e.clientY, moved: false }; return; }
+  const h = handleAt(e.clientX, e.clientY);
+  if (h?.center) { drag = { center: true, x: e.clientX, y: e.clientY, moved: false }; return; }
+  if (h) {
+    if (h.mid != null) {
+      const [x, y] = midpoint(shapePts(), h.mid);
+      shape.verts.splice(h.mid + 1, 0, { x, y, raw: null });
+      h.vertex = h.mid + 1;
+    }
+    shape.active = h.vertex;
+    drag = { vertex: h.vertex, x: e.clientX, y: e.clientY, moved: h.mid != null };
+    if (h.mid != null) shapeChanged(true); else { renderPoints(); draw(); }
+    return;
+  }
+  drag = { x: e.clientX, y: e.clientY, tx: view.tx, ty: view.ty, moved: false };
+});
+canvas.addEventListener('pointermove', e => {
+  if (drag?.splitEnd) {
+    drag.moved = true;
+    split[drag.splitEnd] = snapPoint(e.clientX, e.clientY, e.altKey);
+    computeSplit();
+    renderSplit();
+    return;
+  }
+  if (split && !drag) {
+    canvas.style.cursor = splitEndAt(e.clientX, e.clientY) ? 'move' : '';
+    tip.style.display = 'none';
+    return;
+  }
+  if (drag?.center) {
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 2) drag.moved = true;
+    if (drag.moved) { const [x, y] = toWorld(e.clientX, e.clientY); setCenter(x, y, null, true); }
+    return;
+  }
+  if (drag?.vertex != null) {
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 2) drag.moved = true;
+    if (!drag.moved) return;
+    const v = shape.verts[drag.vertex];
+    [v.x, v.y] = snapPoint(e.clientX, e.clientY, e.altKey, drag.vertex);
+    v.raw = null;
+    shape.dirty = true;
+    draw();
+    return;
+  }
+  if (drag) {
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.hypot(dx, dy) > 3) { drag.moved = true; canvas.classList.add('dragging'); tip.style.display = 'none'; }
+    if (drag.moved) { view.tx = drag.tx + dx; view.ty = drag.ty + dy; draw(); }
+    return;
+  }
+  if (shape && !shape.closed) {
+    shape.cursor = snapPoint(e.clientX, e.clientY, e.altKey);
+    tip.style.display = 'none';
+    draw();
+    return;
+  }
+  if (handleAt(e.clientX, e.clientY)) { canvas.style.cursor = 'move'; tip.style.display = 'none'; return; }
+  const o = itemAt(e.clientX, e.clientY);
+  if (o !== hover) { hover = o; draw(); }
+  canvas.style.cursor = o ? 'pointer' : '';
+  if (o) {
+    tip.style.display = 'block';
+    tip.textContent = o.kind === 'Pond' ? (o.sectorName ? `${o.name} · ${o.sectorName}` : o.name) : `${o.name} (sector)`;
+    tip.style.left = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 4) + 'px';
+    tip.style.top = (e.clientY + 14) + 'px';
+  } else tip.style.display = 'none';
+});
+canvas.addEventListener('pointerup', e => {
+  const d = drag;
+  drag = null; canvas.classList.remove('dragging');
+  if (d?.center) return;
+  if (d?.vertex != null) { if (d.moved) shapeChanged(true); return; }
+  if (d?.moved || split) return; // while splitting, clicks don't change the selection
+  if (shape && !shape.closed) { addVertex(e.clientX, e.clientY, e.altKey); return; }
+  const o = itemAt(e.clientX, e.clientY);
+  if (shape && !shape.target) return; // keep a new, unsaved shape until it is created or cancelled
+  if (shape && o === shape.target) return;
+  if ((shape?.dirty || shape?.centerChanged) && !confirm(`Discard unsaved changes to ${shape.target.name}?`)) return;
+  if (o) openEdit(o, false); else cancelShape();
+});
+canvas.addEventListener('pointerleave', () => {
+  tip.style.display = 'none';
+  if (shape?.cursor) { shape.cursor = null; draw(); }
+  if (hover) { hover = null; draw(); }
+});
+canvas.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX, e.clientY); }, { passive: false });
+$('zoomIn').addEventListener('click', () => zoomAt(1.4));
+$('zoomOut').addEventListener('click', () => zoomAt(1 / 1.4));
+$('zoomFit').addEventListener('click', () => fitFarm());
+addEventListener('resize', resize);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+
+// ---------- pond search dropdown ----------
+let matches = [], activeIdx = -1;
+
+function renderOptions() {
+  const q = $('search').value.trim().toLowerCase();
+  matches = ponds.filter(p => !q || p.name.toLowerCase().includes(q) || p.sectorName.toLowerCase().includes(q));
+  if (activeIdx >= matches.length) activeIdx = matches.length - 1;
+  if (!matches.length) { $('options').innerHTML = '<li class="none">No ponds match.</li>'; return; }
+  let html = '', sector = null;
+  matches.forEach((p, i) => {
+    if (p.sectorName !== sector) { sector = p.sectorName; html += `<li class="sector" role="presentation">${esc(sector || 'No sector')}</li>`; }
+    html += `<li class="opt${i === activeIdx ? ' active' : ''}" role="option" id="opt${i}" data-i="${i}" aria-selected="${p === selected}">${esc(p.name)}${p.pos ? '' : ' <small>(not on map)</small>'}</li>`;
+  });
+  $('options').innerHTML = html;
+  $(`opt${activeIdx}`)?.scrollIntoView({ block: 'nearest' });
+}
+
+function openOptions() { $('options').classList.add('open'); $('search').setAttribute('aria-expanded', 'true'); renderOptions(); }
+function closeOptions() { $('options').classList.remove('open'); $('search').setAttribute('aria-expanded', 'false'); activeIdx = -1; }
+
+function choose(p) {
+  closeOptions();
+  $('search').blur();
+  openEdit(p, true);
+}
+
+$('search').addEventListener('focus', () => { $('search').select(); openOptions(); });
+$('search').addEventListener('input', () => { activeIdx = 0; openOptions(); });
+$('search').addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (!$('options').classList.contains('open')) openOptions();
+    activeIdx = Math.max(0, Math.min(matches.length - 1, activeIdx + (e.key === 'ArrowDown' ? 1 : -1)));
+    renderOptions();
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    const p = matches[activeIdx >= 0 ? activeIdx : 0];
+    if (p) choose(p);
+  } else if (e.key === 'Escape') { closeOptions(); $('search').blur(); }
+});
+$('options').addEventListener('mousedown', e => {
+  const li = e.target.closest('.opt');
+  if (!li) return;
+  e.preventDefault();
+  choose(matches[+li.dataset.i]);
+});
+document.addEventListener('mousedown', e => { if (!$('searchBox').contains(e.target)) closeOptions(); });
+
+// ---------- loading ----------
+// keepView: reload after a save without moving the map
+async function loadFarm(id, keepView = false) {
+  farmId = id || null;
+  selected = null; hover = null; shape = null; split = null; origin = null; farmPoints = null; sectors = []; ponds = []; devices = [];
+  $('search').value = ''; $('search').disabled = true; closeOptions();
+  $('panel').classList.remove('open'); canvas.classList.remove('drawing');
+  $('form').hidden = false; $('splitBox').hidden = true;
+  updateTools();
+  draw();
+  const u = new URL(location.href);
+  farmId ? u.searchParams.set('farmId', farmId) : u.searchParams.delete('farmId');
+  history.replaceState(null, '', u);
+  if (!farmId) { $('farmInfo').textContent = ''; return; }
+  $('farmInfo').textContent = 'Loading farm…';
+  try {
+    const body = await getJson(`/api/bo/getFarmFlatHierarchy?farmId=${encodeURIComponent(farmId)}`);
+    if ($('farm').value !== farmId) return; // a newer pick superseded this one
+    const { farmName, offMap } = buildFarm(body, farmId);
+    origin = body.canvasOrigin || null;
+    $('farmInfo').textContent = `${farmName || 'Farm'} · ${sectors.length} sectors · ${ponds.length} ponds` +
+      (!origin ? ' · no farm reference, map and drawing unavailable' : offMap.length ? ` · not on map: ${offMap.join(', ')}` : '');
+    $('search').disabled = !ponds.length;
+    updateTools();
+    if (keepView) draw();
+    else if (!fitFarm(false) && origin) { Object.assign(view, viewFor([[-1000, -1000], [1000, 1000]], 24)); draw(); }
+  } catch (err) {
+    $('farmInfo').textContent = `Could not load farm from ${API_BASE}: ${err.message}`;
+  }
+}
+
+async function load() {
+  resize();
+  try {
+    const body = await getJson('/api/feeder-metrics/farms');
+    const farms = (body.data || []).sort((a, b) => cmpName(a.farmName, b.farmName));
+    $('farm').innerHTML = '<option value="">Select farm…</option>' +
+      farms.map(f => `<option value="${esc(f.farmId)}">${esc(f.farmName)}</option>`).join('');
+    const want = params.get('farmId');
+    if (want && !farms.some(f => f.farmId === want)) $('farm').insertAdjacentHTML('beforeend', `<option value="${esc(want)}">${esc(want)}</option>`);
+    if (want) { $('farm').value = want; loadFarm(want); }
+    else $('farmInfo').textContent = `${farms.length} farms on ${API_BASE}`;
+  } catch (err) {
+    $('farm').innerHTML = '<option value="">Farms unavailable</option>';
+    $('farmInfo').textContent = `Could not load farms from ${API_BASE}: ${err.message}`;
+  }
+}
+$('farm').addEventListener('change', e => loadFarm(e.target.value));
+
+load();
+</script>
+</body>
+</html>

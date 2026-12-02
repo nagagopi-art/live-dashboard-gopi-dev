@@ -1,0 +1,4802 @@
+{
+  "info": {
+    "name": "Support Tickets Dashboard — device-live-dashboard",
+    "description": "Support tickets dashboard APIs (api/support/support_dashboard.js), mounted at /api/support. One folder per dashboard heading; each request is what a click on that element opens.\n\n\"Dashboard report\" loads every section. getDashboardTickets returns the tickets behind one clicked element (`tile` + its params), in the getSupportTickets row shape.\n\nGlobal filter — the Filters panel. Every endpoint here (getDashboardReport, getDashboardTickets, getRootCauseResolutionReport) takes the same params, all optional, lists comma-separated:\n  Date Range   range=1d|2d|5d|1w|2w|1m, or Custom: startDate / endDate (raised_at IST, YYYY-MM-DD)\n  Status       status=open|acknowledged|inprogress|closed (or active)\n  Priority     priority=SUPER CRITICAL|CRITICAL|NORMAL\n  SLA          sla=ACK BREACH|RESOLUTION BREACH|SLA HELD|ON TRACK\n  Farm         farmId (or farm = name)\n  Product Type productType · Category category · Assignee assignee ('Unassigned' = none) · Raised By raisedBy\n  Clear Filters = no params.\nSend the page's current filters with every section call and every drill-down, so a clicked list always matches the number shown.\n\nValues are real, taken from the support tickets on 2026-10-26; week / date values move with the dashboard window.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Dashboard report",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.test('has sections', () => { const j = pm.response.json(); ['kpi','trend','cohort','matrix','pts','matrixCritical','matrixSuperCritical','ackByWeek','estByWeek','closeSlaSuperByWeek','closeSlaCritByWeek','treemap','farms'].forEach(k => pm.expect(j).to.have.property(k)); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "displaydeviceid",
+            "value": "{{displaydeviceid}}"
+          },
+          {
+            "key": "appversion",
+            "value": "{{appversion}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/support/getDashboardReport",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "support",
+            "getDashboardReport"
+          ],
+          "query": [
+            {
+              "key": "range",
+              "value": "1w",
+              "disabled": true
+            },
+            {
+              "key": "startDate",
+              "value": "",
+              "disabled": true
+            },
+            {
+              "key": "endDate",
+              "value": "",
+              "disabled": true
+            },
+            {
+              "key": "status",
+              "value": "",
+              "disabled": true
+            },
+            {
+              "key": "priority",
+              "value": "",
+              "disabled": true
+            },
+            {
+              "key": "sla",
+              "value": "",
+              "disabled": true
+            },
+            {
+              "key": "farmId",
+              "value": "",
+              "disabled": true
+            },
+            {
+              "key": "farm",
+              "value": "",
+              "disabled": true
+            },
+            {
+              "key": "pondId",
+              "value": "",
+              "disabled": true
+            },
+            {
+              "key": "productType",
+              "value": "",
+              "disabled": true
+            },
+            {
+              "key": "category",
+              "value": "",
+              "disabled": true
+            },
+            {
+              "key": "assignee",
+              "value": "",
+              "disabled": true
+            },
+            {
+              "key": "raisedBy",
+              "value": "",
+              "disabled": true
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Filters",
+      "item": [
+        {
+          "name": "Date Range · Last 1 Day",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('success', () => pm.expect(j.status).to.eql('success'));",
+                  "pm.test('filter echoed', () => pm.expect(j).to.have.property('appliedFilters'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardReport?range=1d",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardReport"
+              ],
+              "query": [
+                {
+                  "key": "range",
+                  "value": "1d"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Date Range · Last 2 Days",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('success', () => pm.expect(j.status).to.eql('success'));",
+                  "pm.test('filter echoed', () => pm.expect(j).to.have.property('appliedFilters'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardReport?range=2d",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardReport"
+              ],
+              "query": [
+                {
+                  "key": "range",
+                  "value": "2d"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Date Range · Last 5 Days",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('success', () => pm.expect(j.status).to.eql('success'));",
+                  "pm.test('filter echoed', () => pm.expect(j).to.have.property('appliedFilters'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardReport?range=5d",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardReport"
+              ],
+              "query": [
+                {
+                  "key": "range",
+                  "value": "5d"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Date Range · Last 1 Week",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('success', () => pm.expect(j.status).to.eql('success'));",
+                  "pm.test('filter echoed', () => pm.expect(j).to.have.property('appliedFilters'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardReport?range=1w",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardReport"
+              ],
+              "query": [
+                {
+                  "key": "range",
+                  "value": "1w"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Date Range · Last 2 Weeks",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('success', () => pm.expect(j.status).to.eql('success'));",
+                  "pm.test('filter echoed', () => pm.expect(j).to.have.property('appliedFilters'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardReport?range=2w",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardReport"
+              ],
+              "query": [
+                {
+                  "key": "range",
+                  "value": "2w"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Date Range · Last 1 Month",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('success', () => pm.expect(j.status).to.eql('success'));",
+                  "pm.test('filter echoed', () => pm.expect(j).to.have.property('appliedFilters'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardReport?range=1m",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardReport"
+              ],
+              "query": [
+                {
+                  "key": "range",
+                  "value": "1m"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Date Range · Custom",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('success', () => pm.expect(j.status).to.eql('success'));",
+                  "pm.test('filter echoed', () => pm.expect(j).to.have.property('appliedFilters'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardReport?startDate=2026-09-27&endDate=2026-10-26",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardReport"
+              ],
+              "query": [
+                {
+                  "key": "startDate",
+                  "value": "2026-09-27"
+                },
+                {
+                  "key": "endDate",
+                  "value": "2026-10-26"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Status · Open + Acknowledged",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('success', () => pm.expect(j.status).to.eql('success'));",
+                  "pm.test('filter echoed', () => pm.expect(j).to.have.property('appliedFilters'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardReport?status=open%2Cacknowledged",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardReport"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "open%2Cacknowledged"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Priority · Super Critical",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('success', () => pm.expect(j.status).to.eql('success'));",
+                  "pm.test('filter echoed', () => pm.expect(j).to.have.property('appliedFilters'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardReport?priority=SUPER%20CRITICAL",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardReport"
+              ],
+              "query": [
+                {
+                  "key": "priority",
+                  "value": "SUPER%20CRITICAL"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "SLA · ACK BREACH",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('success', () => pm.expect(j.status).to.eql('success'));",
+                  "pm.test('filter echoed', () => pm.expect(j).to.have.property('appliedFilters'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardReport?sla=ACK%20BREACH",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardReport"
+              ],
+              "query": [
+                {
+                  "key": "sla",
+                  "value": "ACK%20BREACH"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Farm · Omarsa Puna 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('success', () => pm.expect(j.status).to.eql('success'));",
+                  "pm.test('filter echoed', () => pm.expect(j).to.have.property('appliedFilters'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardReport?farmId=G0GPpMJoRjk5qPmp2rrlE",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardReport"
+              ],
+              "query": [
+                {
+                  "key": "farmId",
+                  "value": "G0GPpMJoRjk5qPmp2rrlE"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Product Type · NextVue",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('success', () => pm.expect(j.status).to.eql('success'));",
+                  "pm.test('filter echoed', () => pm.expect(j).to.have.property('appliedFilters'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardReport?productType=NextVue",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardReport"
+              ],
+              "query": [
+                {
+                  "key": "productType",
+                  "value": "NextVue"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Category · Bug",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('success', () => pm.expect(j.status).to.eql('success'));",
+                  "pm.test('filter echoed', () => pm.expect(j).to.have.property('appliedFilters'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardReport?category=Bug",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardReport"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "Bug"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Assignee · Sridhar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('success', () => pm.expect(j.status).to.eql('success'));",
+                  "pm.test('filter echoed', () => pm.expect(j).to.have.property('appliedFilters'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardReport?assignee=Sridhar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardReport"
+              ],
+              "query": [
+                {
+                  "key": "assignee",
+                  "value": "Sridhar"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Raised By · Lissette",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('success', () => pm.expect(j.status).to.eql('success'));",
+                  "pm.test('filter echoed', () => pm.expect(j).to.have.property('appliedFilters'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardReport?raisedBy=Lissette",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardReport"
+              ],
+              "query": [
+                {
+                  "key": "raisedBy",
+                  "value": "Lissette"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Combined · Last 1 Month + Active + Critical",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('success', () => pm.expect(j.status).to.eql('success'));",
+                  "pm.test('filter echoed', () => pm.expect(j).to.have.property('appliedFilters'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardReport?range=1m&status=active&priority=CRITICAL",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardReport"
+              ],
+              "query": [
+                {
+                  "key": "range",
+                  "value": "1m"
+                },
+                {
+                  "key": "status",
+                  "value": "active"
+                },
+                {
+                  "key": "priority",
+                  "value": "CRITICAL"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Clear Filters",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('success', () => pm.expect(j.status).to.eql('success'));",
+                  "pm.test('filter echoed', () => pm.expect(j).to.have.property('appliedFilters'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardReport",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardReport"
+              ],
+              "query": []
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Summary",
+      "item": [
+        {
+          "name": "TOTAL",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=total",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "total"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "CLOSED",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });",
+                  "pm.test('closed', () => j.tickets.forEach(t => pm.expect(t.status).to.eql('closed')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=closed",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "closed"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "ACTIVE",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=active",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "active"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "ACTIVE · OPEN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });",
+                  "pm.test('status open', () => j.tickets.forEach(t => pm.expect(t.status).to.eql('open')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=active&status=open",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "active"
+                },
+                {
+                  "key": "status",
+                  "value": "open"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "ACTIVE · ACK",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });",
+                  "pm.test('status acknowledged', () => j.tickets.forEach(t => pm.expect(t.status).to.eql('acknowledged')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=active&status=acknowledged",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "active"
+                },
+                {
+                  "key": "status",
+                  "value": "acknowledged"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "ACTIVE · IN-PROG",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });",
+                  "pm.test('status inprogress', () => j.tickets.forEach(t => pm.expect(t.status).to.eql('inprogress')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=active&status=inprogress",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "active"
+                },
+                {
+                  "key": "status",
+                  "value": "inprogress"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "CRITICAL",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });",
+                  "pm.test('priority CRITICAL', () => j.tickets.forEach(t => pm.expect(t.priority).to.eql('CRITICAL')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=active&priority=CRITICAL",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "active"
+                },
+                {
+                  "key": "priority",
+                  "value": "CRITICAL"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "CRITICAL · OPEN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });",
+                  "pm.test('status open', () => j.tickets.forEach(t => pm.expect(t.status).to.eql('open')));",
+                  "pm.test('priority CRITICAL', () => j.tickets.forEach(t => pm.expect(t.priority).to.eql('CRITICAL')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=active&priority=CRITICAL&status=open",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "active"
+                },
+                {
+                  "key": "priority",
+                  "value": "CRITICAL"
+                },
+                {
+                  "key": "status",
+                  "value": "open"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "CRITICAL · ACK",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });",
+                  "pm.test('status acknowledged', () => j.tickets.forEach(t => pm.expect(t.status).to.eql('acknowledged')));",
+                  "pm.test('priority CRITICAL', () => j.tickets.forEach(t => pm.expect(t.priority).to.eql('CRITICAL')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=active&priority=CRITICAL&status=acknowledged",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "active"
+                },
+                {
+                  "key": "priority",
+                  "value": "CRITICAL"
+                },
+                {
+                  "key": "status",
+                  "value": "acknowledged"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "CRITICAL · IN-PROG",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });",
+                  "pm.test('status inprogress', () => j.tickets.forEach(t => pm.expect(t.status).to.eql('inprogress')));",
+                  "pm.test('priority CRITICAL', () => j.tickets.forEach(t => pm.expect(t.priority).to.eql('CRITICAL')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=active&priority=CRITICAL&status=inprogress",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "active"
+                },
+                {
+                  "key": "priority",
+                  "value": "CRITICAL"
+                },
+                {
+                  "key": "status",
+                  "value": "inprogress"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NORMAL",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });",
+                  "pm.test('priority NORMAL', () => j.tickets.forEach(t => pm.expect(t.priority).to.eql('NORMAL')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=active&priority=NORMAL",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "active"
+                },
+                {
+                  "key": "priority",
+                  "value": "NORMAL"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NORMAL · OPEN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });",
+                  "pm.test('status open', () => j.tickets.forEach(t => pm.expect(t.status).to.eql('open')));",
+                  "pm.test('priority NORMAL', () => j.tickets.forEach(t => pm.expect(t.priority).to.eql('NORMAL')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=active&priority=NORMAL&status=open",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "active"
+                },
+                {
+                  "key": "priority",
+                  "value": "NORMAL"
+                },
+                {
+                  "key": "status",
+                  "value": "open"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NORMAL · ACK",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });",
+                  "pm.test('status acknowledged', () => j.tickets.forEach(t => pm.expect(t.status).to.eql('acknowledged')));",
+                  "pm.test('priority NORMAL', () => j.tickets.forEach(t => pm.expect(t.priority).to.eql('NORMAL')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=active&priority=NORMAL&status=acknowledged",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "active"
+                },
+                {
+                  "key": "priority",
+                  "value": "NORMAL"
+                },
+                {
+                  "key": "status",
+                  "value": "acknowledged"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NORMAL · IN-PROG",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });",
+                  "pm.test('status inprogress', () => j.tickets.forEach(t => pm.expect(t.status).to.eql('inprogress')));",
+                  "pm.test('priority NORMAL', () => j.tickets.forEach(t => pm.expect(t.priority).to.eql('NORMAL')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=active&priority=NORMAL&status=inprogress",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "active"
+                },
+                {
+                  "key": "priority",
+                  "value": "NORMAL"
+                },
+                {
+                  "key": "status",
+                  "value": "inprogress"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "AGED · ACTIVE",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=aged&days=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "aged"
+                },
+                {
+                  "key": "days",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "AGED · > 1d",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=aged&days=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "aged"
+                },
+                {
+                  "key": "days",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "AGED · > 7d",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=aged&days=7",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "aged"
+                },
+                {
+                  "key": "days",
+                  "value": "7"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "AGED · > 14d",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=aged&days=14",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "aged"
+                },
+                {
+                  "key": "days",
+                  "value": "14"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Daily Trend · Created vs Closed vs Backlog",
+      "item": [
+        {
+          "name": "Created point (2026-10-23)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=trend&date=2026-10-23&series=created",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "trend"
+                },
+                {
+                  "key": "date",
+                  "value": "2026-10-23"
+                },
+                {
+                  "key": "series",
+                  "value": "created"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Closed point (2026-10-23)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=trend&date=2026-10-23&series=closed",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "trend"
+                },
+                {
+                  "key": "date",
+                  "value": "2026-10-23"
+                },
+                {
+                  "key": "series",
+                  "value": "closed"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Backlog point (2026-10-23)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=trend&date=2026-10-23&series=backlog",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "trend"
+                },
+                {
+                  "key": "date",
+                  "value": "2026-10-23"
+                },
+                {
+                  "key": "series",
+                  "value": "backlog"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Ticket Aging Cohort",
+      "item": [
+        {
+          "name": "0-1 DAY tile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=cohort&bucket=0-1%20day",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "cohort"
+                },
+                {
+                  "key": "bucket",
+                  "value": "0-1%20day"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "1-3 DAYS tile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=cohort&bucket=1-3%20days",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "cohort"
+                },
+                {
+                  "key": "bucket",
+                  "value": "1-3%20days"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "3-7 DAYS tile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=cohort&bucket=3-7%20days",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "cohort"
+                },
+                {
+                  "key": "bucket",
+                  "value": "3-7%20days"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "> 7 DAYS tile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=cohort&bucket=%3E%207%20days",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "cohort"
+                },
+                {
+                  "key": "bucket",
+                  "value": "%3E%207%20days"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "> 7 days bar · OPEN segment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });",
+                  "pm.test('status open', () => j.tickets.forEach(t => pm.expect(t.status).to.eql('open')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=cohort&bucket=%3E%207%20days&status=open",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "cohort"
+                },
+                {
+                  "key": "bucket",
+                  "value": "%3E%207%20days"
+                },
+                {
+                  "key": "status",
+                  "value": "open"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "> 7 days bar · ACK segment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });",
+                  "pm.test('status acknowledged', () => j.tickets.forEach(t => pm.expect(t.status).to.eql('acknowledged')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=cohort&bucket=%3E%207%20days&status=acknowledged",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "cohort"
+                },
+                {
+                  "key": "bucket",
+                  "value": "%3E%207%20days"
+                },
+                {
+                  "key": "status",
+                  "value": "acknowledged"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "> 7 days bar · IN-PROG segment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });",
+                  "pm.test('status inprogress', () => j.tickets.forEach(t => pm.expect(t.status).to.eql('inprogress')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=cohort&bucket=%3E%207%20days&status=inprogress",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "cohort"
+                },
+                {
+                  "key": "bucket",
+                  "value": "%3E%207%20days"
+                },
+                {
+                  "key": "status",
+                  "value": "inprogress"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Category × Assignee (All)",
+      "item": [
+        {
+          "name": "Bug × Sridhar · ACK bubble",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });",
+                  "pm.test('status acknowledged', () => j.tickets.forEach(t => pm.expect(t.status).to.eql('acknowledged')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=matrix&category=Bug&assignee=Sridhar&status=acknowledged",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "matrix"
+                },
+                {
+                  "key": "category",
+                  "value": "Bug"
+                },
+                {
+                  "key": "assignee",
+                  "value": "Sridhar"
+                },
+                {
+                  "key": "status",
+                  "value": "acknowledged"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Bug × Sridhar · IN-PROG bubble",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });",
+                  "pm.test('status inprogress', () => j.tickets.forEach(t => pm.expect(t.status).to.eql('inprogress')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=matrix&category=Bug&assignee=Sridhar&status=inprogress",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "matrix"
+                },
+                {
+                  "key": "category",
+                  "value": "Bug"
+                },
+                {
+                  "key": "assignee",
+                  "value": "Sridhar"
+                },
+                {
+                  "key": "status",
+                  "value": "inprogress"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "By Product Type",
+      "item": [
+        {
+          "name": "NextVue bar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=pts&productType=NextVue",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "pts"
+                },
+                {
+                  "key": "productType",
+                  "value": "NextVue"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NextVue bar · OPEN segment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });",
+                  "pm.test('status open', () => j.tickets.forEach(t => pm.expect(t.status).to.eql('open')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=pts&productType=NextVue&status=open",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "pts"
+                },
+                {
+                  "key": "productType",
+                  "value": "NextVue"
+                },
+                {
+                  "key": "status",
+                  "value": "open"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NextVue bar · ACK segment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });",
+                  "pm.test('status acknowledged', () => j.tickets.forEach(t => pm.expect(t.status).to.eql('acknowledged')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=pts&productType=NextVue&status=acknowledged",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "pts"
+                },
+                {
+                  "key": "productType",
+                  "value": "NextVue"
+                },
+                {
+                  "key": "status",
+                  "value": "acknowledged"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "NextVue bar · IN-PROG segment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });",
+                  "pm.test('status inprogress', () => j.tickets.forEach(t => pm.expect(t.status).to.eql('inprogress')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=pts&productType=NextVue&status=inprogress",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "pts"
+                },
+                {
+                  "key": "productType",
+                  "value": "NextVue"
+                },
+                {
+                  "key": "status",
+                  "value": "inprogress"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Category × Assignee · Critical",
+      "item": [
+        {
+          "name": "Bug × Sridhar · ACK bubble",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });",
+                  "pm.test('status acknowledged', () => j.tickets.forEach(t => pm.expect(t.status).to.eql('acknowledged')));",
+                  "pm.test('critical', () => j.tickets.forEach(t => pm.expect(t.priority).to.eql('CRITICAL')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=matrixCritical&category=Bug&assignee=Sridhar&status=acknowledged",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "matrixCritical"
+                },
+                {
+                  "key": "category",
+                  "value": "Bug"
+                },
+                {
+                  "key": "assignee",
+                  "value": "Sridhar"
+                },
+                {
+                  "key": "status",
+                  "value": "acknowledged"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Bug row · TOTAL",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });",
+                  "pm.test('critical', () => j.tickets.forEach(t => pm.expect(t.priority).to.eql('CRITICAL')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=matrixCritical&category=Bug",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "matrixCritical"
+                },
+                {
+                  "key": "category",
+                  "value": "Bug"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TOTAL row · Sridhar · IN-PROG bubble",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });",
+                  "pm.test('status inprogress', () => j.tickets.forEach(t => pm.expect(t.status).to.eql('inprogress')));",
+                  "pm.test('critical', () => j.tickets.forEach(t => pm.expect(t.priority).to.eql('CRITICAL')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=matrixCritical&assignee=Sridhar&status=inprogress",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "matrixCritical"
+                },
+                {
+                  "key": "assignee",
+                  "value": "Sridhar"
+                },
+                {
+                  "key": "status",
+                  "value": "inprogress"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TOTAL row · TOTAL",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });",
+                  "pm.test('critical', () => j.tickets.forEach(t => pm.expect(t.priority).to.eql('CRITICAL')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=matrixCritical",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "matrixCritical"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Category × Assignee · Super Critical",
+      "item": [
+        {
+          "name": "Bug × Sridhar · IN-PROG bubble",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });",
+                  "pm.test('status inprogress', () => j.tickets.forEach(t => pm.expect(t.status).to.eql('inprogress')));",
+                  "pm.test('super critical', () => j.tickets.forEach(t => pm.expect(t.priority).to.eql('SUPER CRITICAL')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=matrixSuperCritical&category=Bug&assignee=Sridhar&status=inprogress",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "matrixSuperCritical"
+                },
+                {
+                  "key": "category",
+                  "value": "Bug"
+                },
+                {
+                  "key": "assignee",
+                  "value": "Sridhar"
+                },
+                {
+                  "key": "status",
+                  "value": "inprogress"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Bug row · TOTAL",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });",
+                  "pm.test('super critical', () => j.tickets.forEach(t => pm.expect(t.priority).to.eql('SUPER CRITICAL')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=matrixSuperCritical&category=Bug",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "matrixSuperCritical"
+                },
+                {
+                  "key": "category",
+                  "value": "Bug"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TOTAL row · Sridhar · IN-PROG bubble",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });",
+                  "pm.test('status inprogress', () => j.tickets.forEach(t => pm.expect(t.status).to.eql('inprogress')));",
+                  "pm.test('super critical', () => j.tickets.forEach(t => pm.expect(t.priority).to.eql('SUPER CRITICAL')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=matrixSuperCritical&assignee=Sridhar&status=inprogress",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "matrixSuperCritical"
+                },
+                {
+                  "key": "assignee",
+                  "value": "Sridhar"
+                },
+                {
+                  "key": "status",
+                  "value": "inprogress"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TOTAL row · TOTAL",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });",
+                  "pm.test('super critical', () => j.tickets.forEach(t => pm.expect(t.priority).to.eql('SUPER CRITICAL')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=matrixSuperCritical",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "matrixSuperCritical"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Acknowledgement SLA · last 2 weeks",
+      "item": [
+        {
+          "name": "this week badge · within (2026-10-26)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=ackByWeek&week=2026-10-26&result=within",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "ackByWeek"
+                },
+                {
+                  "key": "week",
+                  "value": "2026-10-26"
+                },
+                {
+                  "key": "result",
+                  "value": "within"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "this week badge · total (2026-10-26)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=ackByWeek&week=2026-10-26",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "ackByWeek"
+                },
+                {
+                  "key": "week",
+                  "value": "2026-10-26"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sridhar · week 2026-10-19 · Within bar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=ackByWeek&assignee=Sridhar&week=2026-10-19&result=within",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "ackByWeek"
+                },
+                {
+                  "key": "assignee",
+                  "value": "Sridhar"
+                },
+                {
+                  "key": "week",
+                  "value": "2026-10-19"
+                },
+                {
+                  "key": "result",
+                  "value": "within"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ankit · week 2026-10-19 · Breach bar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=ackByWeek&assignee=Ankit&week=2026-10-19&result=breach",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "ackByWeek"
+                },
+                {
+                  "key": "assignee",
+                  "value": "Ankit"
+                },
+                {
+                  "key": "week",
+                  "value": "2026-10-19"
+                },
+                {
+                  "key": "result",
+                  "value": "breach"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Estimation vs Actual · last 2 weeks",
+      "item": [
+        {
+          "name": "this week badge · within (2026-10-26)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=estByWeek&week=2026-10-26&result=within",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "estByWeek"
+                },
+                {
+                  "key": "week",
+                  "value": "2026-10-26"
+                },
+                {
+                  "key": "result",
+                  "value": "within"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "this week badge · total (2026-10-26)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=estByWeek&week=2026-10-26",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "estByWeek"
+                },
+                {
+                  "key": "week",
+                  "value": "2026-10-26"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sridhar · week 2026-10-19 · Within bar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=estByWeek&assignee=Sridhar&week=2026-10-19&result=within",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "estByWeek"
+                },
+                {
+                  "key": "assignee",
+                  "value": "Sridhar"
+                },
+                {
+                  "key": "week",
+                  "value": "2026-10-19"
+                },
+                {
+                  "key": "result",
+                  "value": "within"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sridhar · week 2026-10-19 · Breach bar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=estByWeek&assignee=Sridhar&week=2026-10-19&result=breach",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "estByWeek"
+                },
+                {
+                  "key": "assignee",
+                  "value": "Sridhar"
+                },
+                {
+                  "key": "week",
+                  "value": "2026-10-19"
+                },
+                {
+                  "key": "result",
+                  "value": "breach"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Super Critical · Resolution vs Actual · last 2 weeks",
+      "item": [
+        {
+          "name": "this week badge · within (2026-10-26)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=closeSlaSuperByWeek&week=2026-10-26&result=within",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "closeSlaSuperByWeek"
+                },
+                {
+                  "key": "week",
+                  "value": "2026-10-26"
+                },
+                {
+                  "key": "result",
+                  "value": "within"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "this week badge · total (2026-10-26)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=closeSlaSuperByWeek&week=2026-10-26",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "closeSlaSuperByWeek"
+                },
+                {
+                  "key": "week",
+                  "value": "2026-10-26"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Pavan · week 2026-10-26 · Within bar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=closeSlaSuperByWeek&assignee=Pavan&week=2026-10-26&result=within",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "closeSlaSuperByWeek"
+                },
+                {
+                  "key": "assignee",
+                  "value": "Pavan"
+                },
+                {
+                  "key": "week",
+                  "value": "2026-10-26"
+                },
+                {
+                  "key": "result",
+                  "value": "within"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Pavan · week 2026-10-26 · Breach bar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=closeSlaSuperByWeek&assignee=Pavan&week=2026-10-26&result=breach",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "closeSlaSuperByWeek"
+                },
+                {
+                  "key": "assignee",
+                  "value": "Pavan"
+                },
+                {
+                  "key": "week",
+                  "value": "2026-10-26"
+                },
+                {
+                  "key": "result",
+                  "value": "breach"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Critical · Resolution vs Actual · last 2 weeks",
+      "item": [
+        {
+          "name": "this week badge · within (2026-10-26)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=closeSlaCritByWeek&week=2026-10-26&result=within",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "closeSlaCritByWeek"
+                },
+                {
+                  "key": "week",
+                  "value": "2026-10-26"
+                },
+                {
+                  "key": "result",
+                  "value": "within"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "this week badge · total (2026-10-26)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=closeSlaCritByWeek&week=2026-10-26",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "closeSlaCritByWeek"
+                },
+                {
+                  "key": "week",
+                  "value": "2026-10-26"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Pavan · week 2026-10-19 · Within bar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=closeSlaCritByWeek&assignee=Pavan&week=2026-10-19&result=within",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "closeSlaCritByWeek"
+                },
+                {
+                  "key": "assignee",
+                  "value": "Pavan"
+                },
+                {
+                  "key": "week",
+                  "value": "2026-10-19"
+                },
+                {
+                  "key": "result",
+                  "value": "within"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Pavan · week 2026-10-19 · Breach bar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=closeSlaCritByWeek&assignee=Pavan&week=2026-10-19&result=breach",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "closeSlaCritByWeek"
+                },
+                {
+                  "key": "assignee",
+                  "value": "Pavan"
+                },
+                {
+                  "key": "week",
+                  "value": "2026-10-19"
+                },
+                {
+                  "key": "result",
+                  "value": "breach"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Active Tickets · Category × Assignee",
+      "item": [
+        {
+          "name": "\"active\" badge",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=treemap",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "treemap"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Bug column header",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=treemap&category=Bug",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "treemap"
+                },
+                {
+                  "key": "category",
+                  "value": "Bug"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Bug × Sridhar tile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=treemap&category=Bug&assignee=Sridhar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "treemap"
+                },
+                {
+                  "key": "category",
+                  "value": "Bug"
+                },
+                {
+                  "key": "assignee",
+                  "value": "Sridhar"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Active tickets · by Farm",
+      "item": [
+        {
+          "name": "\"farms · active\" badge",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=farms",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "farms"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Omarsa Puna 2 bar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=farms&farm=Omarsa%20Puna%202",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "farms"
+                },
+                {
+                  "key": "farm",
+                  "value": "Omarsa%20Puna%202"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Omarsa Puna 2 bar · OPEN segment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });",
+                  "pm.test('status open', () => j.tickets.forEach(t => pm.expect(t.status).to.eql('open')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=farms&farm=Omarsa%20Puna%202&status=open",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "farms"
+                },
+                {
+                  "key": "farm",
+                  "value": "Omarsa%20Puna%202"
+                },
+                {
+                  "key": "status",
+                  "value": "open"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Omarsa Puna 2 bar · ACK segment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });",
+                  "pm.test('status acknowledged', () => j.tickets.forEach(t => pm.expect(t.status).to.eql('acknowledged')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=farms&farm=Omarsa%20Puna%202&status=acknowledged",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "farms"
+                },
+                {
+                  "key": "farm",
+                  "value": "Omarsa%20Puna%202"
+                },
+                {
+                  "key": "status",
+                  "value": "acknowledged"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Omarsa Puna 2 bar · IN-PROG segment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });",
+                  "pm.test('status inprogress', () => j.tickets.forEach(t => pm.expect(t.status).to.eql('inprogress')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=farms&farm=Omarsa%20Puna%202&status=inprogress",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "farms"
+                },
+                {
+                  "key": "farm",
+                  "value": "Omarsa%20Puna%202"
+                },
+                {
+                  "key": "status",
+                  "value": "inprogress"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Root Cause & Resolution",
+      "item": [
+        {
+          "name": "Root Cause & Resolution report",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('success', () => pm.expect(j.status).to.eql('success'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getRootCauseResolutionReport?with_product_types=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getRootCauseResolutionReport"
+              ],
+              "query": [
+                {
+                  "key": "with_product_types",
+                  "value": "true"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "\"closed bugs\" badge",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });",
+                  "pm.test('closed', () => j.tickets.forEach(t => pm.expect(t.status).to.eql('closed')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=closedBugs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "closedBugs"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Root Cause · Incorrect firmware bar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });",
+                  "pm.test('closed', () => j.tickets.forEach(t => pm.expect(t.status).to.eql('closed')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=rootCause&rootCause=Incorrect%20firmware",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "rootCause"
+                },
+                {
+                  "key": "rootCause",
+                  "value": "Incorrect%20firmware"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Resolution · Firmware updated bar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('ticket list', () => { pm.expect(j.tickets).to.be.an('array'); pm.expect(j.count).to.eql(j.tickets.length); });",
+                  "pm.test('closed', () => j.tickets.forEach(t => pm.expect(t.status).to.eql('closed')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "displaydeviceid",
+                "value": "{{displaydeviceid}}"
+              },
+              {
+                "key": "appversion",
+                "value": "{{appversion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/support/getDashboardTickets?tile=resolution&resolution=Firmware%20updated",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "support",
+                "getDashboardTickets"
+              ],
+              "query": [
+                {
+                  "key": "tile",
+                  "value": "resolution"
+                },
+                {
+                  "key": "resolution",
+                  "value": "Firmware%20updated"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "displaydeviceid",
+      "value": ""
+    },
+    {
+      "key": "appversion",
+      "value": ""
+    }
+  ]
+}

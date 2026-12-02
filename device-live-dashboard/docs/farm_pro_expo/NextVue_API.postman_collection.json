@@ -1,0 +1,331 @@
+{
+  "info": {
+    "name": "NextVue Developer API",
+    "description": "API collection for NextVue platform integration. After running Login or Re-generate Token, the `token` variable is automatically saved and used in all subsequent requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://dev-api.nextvue.io/api",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "client_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "client_secret",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "1. Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.token) {",
+                  "    pm.collectionVariables.set('token', res.token);",
+                  "    console.log('Token saved to collection variable.');",
+                  "}",
+                  "if (res.client_id) {",
+                  "    pm.collectionVariables.set('client_id', res.client_id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"farmproexo@ax.com\",\n  \"password\": \"FarmProExpo@123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth-platform/organizations/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth-platform", "organizations", "login"]
+            },
+            "description": "Authenticate with your organisation email/name and password. The token is automatically saved to the `token` collection variable after a successful response."
+          }
+        },
+        {
+          "name": "2. Re-generate Token (Client Credentials)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.token) {",
+                  "    pm.collectionVariables.set('token', res.token);",
+                  "    console.log('Token refreshed and saved to collection variable.');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_id\": \"{{client_id}}\",\n  \"client_secret\": \"{{client_secret}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth-platform/client/generateToken",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth-platform", "client", "generateToken"]
+            },
+            "description": "Use your client_id and client_secret to get a new token when the current one expires. No password required. The token is automatically saved."
+          }
+        },
+        {
+          "name": "3. Get Organisation Profile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.client && res.client.client_id) {",
+                  "    pm.collectionVariables.set('client_id', res.client.client_id);",
+                  "}",
+                  "if (res.client && res.client.client_secret) {",
+                  "    pm.collectionVariables.set('client_secret', res.client.client_secret);",
+                  "    console.log('client_id and client_secret saved to collection variables.');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth-platform/organizations/profile",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth-platform", "organizations", "profile"]
+            },
+            "description": "Returns organisation details and your API client credentials (client_id and client_secret). Run this once after login to save your credentials — they are automatically stored in collection variables."
+          }
+        },
+        {
+          "name": "4. Update Password",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current_password\": \"OldPassword123!\",\n  \"new_password\": \"NewPassword456@\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth-platform/organizations/password",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth-platform", "organizations", "password"]
+            },
+            "description": "Change your organisation account password. Requires your current password for verification. New password must be at least 8 characters with uppercase, lowercase, number, and special character."
+          }
+        },
+        {
+          "name": "5. Regenerate Client Secret",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.client_secret) {",
+                  "    pm.collectionVariables.set('client_secret', res.client_secret);",
+                  "    console.log('New client_secret saved. Store it securely — it will not be shown again.');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"YourPassword123!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth-platform/client/regenerate-secret",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth-platform", "client", "regenerate-secret"]
+            },
+            "description": "Rotate your client_secret. Requires your account password as confirmation. The new secret is returned once and automatically saved to the collection variable. The old secret is immediately invalidated."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Devices",
+      "item": [
+        {
+          "name": "6. Get Devices",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/devices/",
+              "host": ["{{baseUrl}}"],
+              "path": ["devices", ""]
+            },
+            "description": "Returns all Feeder and Feedmon devices linked to your farm with their deviceId, pondId, pondName, and deviceType."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Alarms",
+      "item": [
+        {
+          "name": "8. Get Alarms List",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/alarms/list?start=2026-05-15T00:00:00&end=2026-05-15T23:59:59",
+              "host": ["{{baseUrl}}"],
+              "path": ["alarms", "list"],
+              "query": [
+                {
+                  "key": "start",
+                  "value": "2026-05-15T00:00:00",
+                  "description": "Start of the time range (ISO 8601 datetime)"
+                },
+                {
+                  "key": "end",
+                  "value": "2026-05-15T23:59:59",
+                  "description": "End of the time range (ISO 8601 datetime)"
+                }
+              ]
+            },
+            "description": "Returns all alarms for the farm within the given timestamp range, ordered by alarm_occurred_at descending. Includes resolution details (resolvedBy, resolvedAt) where available."
+          },
+          "response": [
+            {
+              "name": "200 OK — Alarms List",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "[\n  {\n    \"id\": 4231,\n    \"deviceId\": \"28:05:A5:78:E7:40\",\n    \"sensorType\": \"feeder\",\n    \"sensorLocationId\": \"eMD-Hn3zScGk4mkPvG-9V\",\n    \"sensorLocationName\": \"T1\",\n    \"farmId\": \"G0GPpMJoRjk5qPmp2rrlE\",\n    \"farmName\": \"Farm Pro Expo\",\n    \"pondId\": \"jw4QCUtjRiijfVSG8GIu-\",\n    \"pondName\": \"PD126\",\n    \"alarmTypeId\": 4,\n    \"alarmType\": \"Spinner Stopped\",\n    \"severity\": \"Critical\",\n    \"category\": \"FDS\",\n    \"subCategory\": \"Spinner Motor Under Voltage\",\n    \"alarmOccurredAt\": \"2026-06-17T04:40:59.000Z\",\n    \"faultValue\": \"\",\n    \"isAlarmResolved\": false,\n    \"date\": \"2026-06-16\",\n    \"epoch\": 1781671264,\n    \"createdAt\": \"2026-06-17T04:41:04.275Z\",\n    \"resolvedBy\": null,\n    \"resolvedAt\": null\n  }\n]",
+              "originalRequest": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": {
+                  "raw": "{{baseUrl}}/alarms/list?start=2026-06-17T00:00:00&end=2026-06-17T23:59:59",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["alarms", "list"],
+                  "query": [
+                    { "key": "start", "value": "2026-06-17T00:00:00" },
+                    { "key": "end", "value": "2026-06-17T23:59:59" }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Feed Data",
+      "item": [
+        {
+          "name": "7. Get Dispensed Feed Grouped",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/feeder-sensor/getDispensedFeedGrouped?start=2026-05-15T00:00:00&end=2026-05-15T23:59:59",
+              "host": ["{{baseUrl}}"],
+              "path": ["feeder-sensor", "getDispensedFeedGrouped"],
+              "query": [
+                {
+                  "key": "start",
+                  "value": "2026-05-15T00:00:00",
+                  "description": "Start of the time range (ISO 8601 datetime)"
+                },
+                {
+                  "key": "end",
+                  "value": "2026-05-15T23:59:59",
+                  "description": "End of the time range (ISO 8601 datetime)"
+                }
+              ]
+            },
+            "description": "Returns mode-wise feed dispensed (schedule, checktray, hydrophone) per feeder device for the given time range. Update start and end query params as needed."
+          }
+        }
+      ]
+    }
+  ]
+}

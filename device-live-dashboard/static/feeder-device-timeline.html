@@ -1,0 +1,1022 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feeder Device Timeline</title>
+<style>
+:root {
+  color-scheme: light;
+  --surface-1: #fcfcfb; --surface-2: #f4f4f1; --surface-3: #ecebe6; --text-primary: #0b0b0b;
+  --text-secondary: #52514e; --text-muted: #6f6d67; --border: #d6d5cd; --border-strong: #a9a89e;
+  --accent: #1f5fae; --chip: #e7eefa; --chip-text: #17457f;
+  --ok: #2e8b57; --bad: #c0392b; --warn: #c98a00; --unknown: #8d8b84; --fetch: #1f5fae;
+  --online: #5aa66f; --offline: #e3a39b; --gap: #d9d7cf; --track: #efeee9;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --surface-1: #161615; --surface-2: #1f1f1d; --surface-3: #2a2a27; --text-primary: #f3f3f0;
+    --text-secondary: #bdbcb5; --text-muted: #9c9b93; --border: #3a3a36; --border-strong: #5c5b55;
+    --accent: #7fb0ec; --chip: #1f3250; --chip-text: #c6dbf7;
+    --ok: #5cc48a; --bad: #ef7a6c; --warn: #e7b443; --unknown: #8f8d86; --fetch: #7fb0ec;
+    --online: #3f8a55; --offline: #8a3b33; --gap: #3c3b37; --track: #242422;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface-1: #161615; --surface-2: #1f1f1d; --surface-3: #2a2a27; --text-primary: #f3f3f0;
+  --text-secondary: #bdbcb5; --text-muted: #9c9b93; --border: #3a3a36; --border-strong: #5c5b55;
+  --accent: #7fb0ec; --chip: #1f3250; --chip-text: #c6dbf7;
+  --ok: #5cc48a; --bad: #ef7a6c; --warn: #e7b443; --unknown: #8f8d86; --fetch: #7fb0ec;
+  --online: #3f8a55; --offline: #8a3b33; --gap: #3c3b37; --track: #242422;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--surface-1); color: var(--text-primary);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1500px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 22px; line-height: 1.25; margin: 0 0 4px; }
+.subtitle { color: var(--text-secondary); margin: 0; }
+.load, .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.load { margin: 16px 0 0; }
+.filters { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-top: 16px; }
+label.field { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--text-secondary); min-width: 0; }
+label.check { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-primary); padding-bottom: 6px; }
+select, input[type="date"], input[type="search"] { font: inherit; color: var(--text-primary); background: var(--surface-1);
+  border: 1px solid var(--border-strong); border-radius: 6px; padding: 5px 8px; max-width: 100%; }
+#farm { min-width: 200px; } #pond { min-width: 150px; } #search { min-width: 220px; }
+button.primary { font: inherit; font-weight: 600; color: #fff; background: var(--accent); border: 0; border-radius: 6px; padding: 6px 14px; cursor: pointer; }
+button.reset { font: inherit; color: var(--text-primary); background: var(--surface-3); border: 1px solid var(--border-strong); border-radius: 6px; padding: 5px 12px; cursor: pointer; }
+button:disabled { opacity: 0.55; cursor: default; }
+button:focus-visible, select:focus-visible, input:focus-visible, .row-head:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dayinfo { margin: 14px 0 0; color: var(--text-secondary); }
+.dayinfo strong { color: var(--text-primary); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 16px 0 0; }
+.tile { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+.tile .name { color: var(--text-secondary); font-size: 12px; }
+.tile .value { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.tile .sub { color: var(--text-muted); font-size: 12px; min-height: 17px; }
+.status { margin: 24px 0; padding: 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text-secondary); }
+.status.error { border-color: var(--bad); color: var(--text-primary); }
+.loader { margin: 24px 0; padding: 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); }
+.loader-head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 10px; color: var(--text-secondary); }
+.loader-head strong { color: var(--text-primary); font-size: 20px; font-variant-numeric: tabular-nums; }
+.bar { position: relative; height: 10px; border-radius: 5px; background: var(--surface-3); overflow: hidden; }
+.bar-fill { height: 100%; width: 0; border-radius: 5px; background: var(--accent); transition: width 0.4s ease; }
+.bar::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent); animation: shimmer 1.4s infinite; }
+@keyframes shimmer { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .bar::after { animation: none; } .bar-fill { transition: none; } }
+.loader-time { margin-top: 8px; font-size: 12px; color: var(--text-muted); }
+#report.busy { opacity: 0.45; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 14px 0 0; font-size: 12px; color: var(--text-secondary); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { display: inline-block; width: 14px; height: 10px; border-radius: 2px; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
+.count { color: var(--text-secondary); margin: 12px 0 6px; }
+
+/* timeline */
+.timeline { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.axis-row, .row-head { display: grid; grid-template-columns: 270px 1fr; }
+.axis-row { position: sticky; top: 0; z-index: 3; background: var(--surface-3); border-bottom: 1px solid var(--border-strong); font-size: 11px; color: var(--text-secondary); }
+.axis-row > div:first-child { padding: 6px 10px; font-weight: 600; font-size: 12px; color: var(--text-primary); }
+.axis { position: relative; height: 28px; margin: 0 12px 0 54px; }
+.axis .tick { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--border-strong); padding-left: 3px; padding-top: 6px; white-space: nowrap; }
+.pond-head { background: var(--surface-2); padding: 6px 10px; font-weight: 650; border-bottom: 1px solid var(--border); font-size: 13px; }
+.pond-head span { color: var(--text-secondary); font-weight: 400; }
+.row { border-bottom: 1px solid var(--border); content-visibility: auto; contain-intrinsic-size: auto 74px; }
+.row-head { cursor: pointer; }
+.row-head:hover { background: var(--surface-2); }
+.row.open .row-head { background: var(--surface-2); }
+.label { padding: 6px 10px; min-width: 0; border-right: 1px solid var(--border); }
+.label .loc { font-weight: 650; }
+.label .mac { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; color: var(--text-secondary); }
+.label .badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.chip { display: inline-block; background: var(--chip); color: var(--chip-text); border-radius: 4px; padding: 0 6px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.chip.bad { background: color-mix(in srgb, var(--bad) 18%, transparent); color: var(--bad); }
+.chip.warn { background: color-mix(in srgb, var(--warn) 20%, transparent); color: var(--text-primary); }
+.chip.muted { background: var(--surface-3); color: var(--text-secondary); }
+.lanes { padding: 6px 12px 6px 0; display: grid; grid-template-columns: 54px 1fr; row-gap: 3px; align-items: center; min-width: 0; }
+.lane-name { font-size: 10px; color: var(--text-muted); text-align: right; padding-right: 8px; text-transform: uppercase; letter-spacing: 0.03em; }
+.lane { position: relative; height: 12px; background: var(--track); border-radius: 2px; overflow: hidden; }
+.lane.hydro { height: 18px; overflow: visible; background: var(--track); }
+.lane.rpc { height: 18px; overflow: visible; background: var(--track); }
+.lane.fetch { height: 12px; background: var(--track); }
+.lane-name b { font-weight: 600; color: var(--text-secondary); }
+.seg { position: absolute; top: 0; bottom: 0; min-width: 1px; }
+.seg.online { background: var(--online); }
+.seg.offline { background: var(--offline); }
+.seg.gap { background: repeating-linear-gradient(135deg, var(--gap) 0 3px, transparent 3px 6px); background-color: var(--track); }
+.seg.packets { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+.seg.nondefault { background-image: repeating-linear-gradient(135deg, rgba(0,0,0,0.38) 0 2px, transparent 2px 5px); }
+.mark { position: absolute; top: -1px; bottom: -1px; width: 2px; margin-left: -1px; }
+.mark.disc { background: var(--bad); }
+.mark.reboot { background: var(--warn); width: 3px; }
+.mark.switch { background: var(--text-primary); }
+.mark.fw { background: #8e44ad; width: 3px; }
+.rdot { position: absolute; top: 2px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; border: 2px solid var(--surface-1); cursor: help; }
+.rdot:hover, .hdot:hover { transform: scale(1.35); z-index: 2; }
+.hdot:hover { transform: rotate(45deg) scale(1.35); }
+.rdot.received { background: var(--ok); }
+.rdot.not_received { background: var(--bad); }
+.rdot.offline { background: var(--warn); }
+.rdot.unknown { background: var(--unknown); }
+.rdot.user { border-radius: 2px; }
+.hdot { position: absolute; top: 3px; width: 12px; height: 12px; margin-left: -6px; transform: rotate(45deg); border: 2px solid var(--surface-1); cursor: help; }
+.hdot.received { background: var(--ok); }
+.hdot.not_received { background: var(--bad); }
+.hdot.offline { background: var(--warn); }
+.hdot.unknown { background: var(--unknown); }
+.hfeed { position: absolute; top: 6px; height: 6px; background: color-mix(in srgb, var(--accent) 25%, transparent); }
+.ftick { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: var(--fetch); cursor: help; }
+.ftick:not(.changed) { opacity: 0.4; }
+.ftick:hover { width: 5px; margin-left: -2px; opacity: 1; }
+.fetch-data { margin: 4px 0 0; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11.5px; white-space: pre; color: var(--text-secondary); }
+.axis { cursor: crosshair; user-select: none; }
+.brush { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--accent) 25%, transparent); border: 1px solid var(--accent); pointer-events: none; }
+.zoom { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.zoom-label { font-size: 12px; color: var(--text-secondary); padding-bottom: 7px; min-width: 80px; }
+.now-line { position: absolute; top: 0; bottom: 0; border-left: 1px dashed var(--text-muted); }
+.more-row { padding: 12px; text-align: center; }
+.empty { padding: 24px; text-align: center; color: var(--text-secondary); }
+
+/* detail */
+.detail { padding: 12px 14px 16px; background: var(--surface-1); border-top: 1px dashed var(--border); }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 4px 18px; margin: 0; }
+.facts div { display: flex; gap: 10px; justify-content: space-between; border-bottom: 1px dashed var(--border); padding: 3px 0; }
+.facts dt { color: var(--text-secondary); white-space: nowrap; }
+.facts dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; }
+.detail h3 { font-size: 13px; margin: 14px 0 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.type-filter { display: flex; flex-wrap: wrap; gap: 4px 12px; font-weight: 400; font-size: 12px; }
+.scroll { overflow: auto; max-height: 420px; border: 1px solid var(--border); border-radius: 6px; }
+table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 12.5px; }
+th, td { padding: 4px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+td.wrap { white-space: normal; min-width: 260px; }
+td, th { white-space: nowrap; }
+thead th { position: sticky; top: 0; background: var(--surface-3); font-weight: 600; z-index: 1; }
+.mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; }
+.st { font-weight: 650; }
+.st.received { color: var(--ok); } .st.not_received { color: var(--bad); } .st.offline { color: var(--warn); } .st.unknown { color: var(--text-muted); }
+.apsw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 5px; }
+.notes { color: var(--text-muted); font-size: 12px; margin: 18px 0 0; padding-left: 18px; }
+#tip { position: fixed; z-index: 30; pointer-events: none; max-width: 360px; background: var(--surface-3); color: var(--text-primary);
+  border: 1px solid var(--border-strong); border-radius: 6px; padding: 6px 9px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,0.2); white-space: pre-line; }
+@media (max-width: 760px) {
+  .axis-row, .row-head { grid-template-columns: 1fr; }
+  .axis-row > div:first-child { display: none; }
+  .label { border-right: 0; padding-bottom: 0; }
+  .lanes { padding-left: 0; }
+  .axis { margin-left: 54px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>Feeder Device Timeline</h1>
+  <p class="subtitle">Socket connections, RPCs and whether each device received them, firmware, default BSSID and the router it actually connected to, for every feeder of a farm over one farm day.</p>
+
+  <form id="load" class="load">
+    <label class="field">Server<select id="server"></select></label>
+    <label class="field">Farm<select id="farm" required><option value="">Loading farms…</option></select></label>
+    <label class="field">Pond<select id="pond"><option value="">All ponds</option></select></label>
+    <label class="field">Farm day<input id="date" type="date" required></label>
+    <button class="primary" type="submit">Load</button>
+    <button class="reset" type="button" id="reload" disabled>Reload</button>
+  </form>
+
+  <div id="loader" class="loader" hidden>
+    <div class="loader-head"><span id="loader-step">Starting…</span><strong id="loader-pct">0%</strong></div>
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-labelledby="loader-step"><div class="bar-fill" id="loader-fill"></div></div>
+    <div class="loader-time" id="loader-time"></div>
+  </div>
+  <div id="status" class="status" hidden></div>
+
+  <section id="report" hidden>
+    <p class="dayinfo" id="dayinfo"></p>
+    <div class="tiles" id="tiles"></div>
+
+    <div class="filters" id="filters">
+      <label class="field">Search<input id="search" type="search" placeholder="MAC, location, pond, BSSID"></label>
+      <label class="field">Sector<select id="f-sector"><option value="">All sectors</option></select></label>
+      <label class="field">Pond<select id="f-pond"><option value="">All ponds</option></select></label>
+      <label class="field">Show<select id="f-show">
+        <option value="">All devices</option>
+        <option value="disconnects">Socket disconnects</option>
+        <option value="offline">Offline for 15 min or more</option>
+        <option value="rpcFailed">RPC not received</option>
+        <option value="rpcOffline">RPC sent while offline</option>
+        <option value="hydrophone">Got hydrophone updates</option>
+        <option value="hydroFailed">Hydrophone update not received</option>
+        <option value="switches">Switched router (AP)</option>
+        <option value="nonDefault">Connected off the default BSSID</option>
+        <option value="bssidMismatch">Device default ≠ server BSSID</option>
+        <option value="fwChanged">Firmware changed</option>
+        <option value="reboots">Rebooted</option>
+        <option value="gaps">Packet gaps</option>
+        <option value="noData">No packets</option>
+      </select></label>
+      <label class="field">Firmware<select id="f-fw"><option value="">Any</option></select></label>
+      <label class="field">Sort<select id="f-sort">
+        <option value="location">Sector / pond / location</option>
+        <option value="disconnects">Most disconnects</option>
+        <option value="offline">Longest offline</option>
+        <option value="rpcFailed">Most RPCs not received</option>
+        <option value="switches">Most AP switches</option>
+        <option value="rssi">Weakest RSSI</option>
+      </select></label>
+      <label class="check"><input id="f-hide-empty" type="checkbox" checked> Hide devices with no data</label>
+      <button class="reset" type="button" id="f-clear">Clear filters</button>
+    </div>
+
+    <div class="legend" aria-label="Legend">
+      <span><i class="sw" style="background:var(--online)"></i>Socket online</span>
+      <span><i class="sw" style="background:var(--offline)"></i>Socket offline</span>
+      <span><i class="sw" style="background:#4e79a7"></i>Router (one colour per BSSID)</span>
+      <span><i class="sw" style="background:#4e79a7;background-image:repeating-linear-gradient(135deg,rgba(0,0,0,.38) 0 2px,transparent 2px 5px)"></i>Not the default BSSID</span>
+      <span><i class="sw" style="background:repeating-linear-gradient(135deg,var(--gap) 0 3px,transparent 3px 6px)"></i>No packets</span>
+      <span><i class="sw" style="background:var(--warn);width:3px"></i>Reboot</span>
+      <span><i class="sw" style="background:#8e44ad;width:3px"></i>Firmware change</span>
+      <span><i class="dot" style="background:var(--ok)"></i>RPC received</span>
+      <span><i class="dot" style="background:var(--bad)"></i>Not received</span>
+      <span><i class="dot" style="background:var(--warn)"></i>Device offline</span>
+      <span><i class="dot" style="background:var(--unknown)"></i>Unknown</span>
+      <span>■ user RPC · ● server RPC</span>
+      <span><i class="sw" style="background:var(--fetch);width:3px"></i>Config / routine fetch (HTTP API, not the socket)</span>
+      <span>◆ Hydrophone update (same colours as RPC)</span>
+    </div>
+
+    <div class="filters zoom" aria-label="Time zoom">
+      <label class="field">View from<select id="z-from"></select></label>
+      <label class="field">to<select id="z-to"></select></label>
+      <button class="reset" type="button" id="z-in" title="Zoom in around the middle">Zoom in</button>
+      <button class="reset" type="button" id="z-out" title="Zoom out">Zoom out</button>
+      <button class="reset" type="button" id="z-all">Whole day</button>
+      <span class="zoom-label" id="z-label">Whole day</span>
+      <span class="zoom-label">Tip: drag across the time axis to zoom into that period, double-click it for the whole day.</span>
+    </div>
+
+    <p class="count" id="count"></p>
+    <div class="timeline" id="timeline"></div>
+    <ul class="notes" id="notes"></ul>
+  </section>
+</main>
+<div id="tip" hidden></div>
+<script>
+const SERVERS = [
+  ...(location.protocol.startsWith('http') ? [{ key: 'this', label: 'This server', base: location.origin + '/api' }] : []),
+  { key: 'omarsa', label: 'Omarsa', base: 'https://api-omarsa.nextvue.io/api' },
+  { key: 'nextvue', label: 'NextVue', base: 'https://dev-api.nextvue.io/api' },
+];
+const PAGE_SIZE = 150;
+const AP_COLORS = ['#4e79a7', '#f28e2b', '#59a14f', '#b07aa1', '#76b7b2', '#edc948', '#9c755f', '#e15759', '#86bcb6', '#d37295', '#8cd17d', '#bab0ac'];
+
+const $ = (id) => document.getElementById(id);
+const form = $('load');
+let D = null;            // last report
+let lastQuery = null;
+let requestId = 0;
+let shown = PAGE_SIZE;
+const openRows = new Set();
+
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const natural = (a, b) => String(a ?? '').localeCompare(String(b ?? ''), undefined, { numeric: true, sensitivity: 'base' });
+const apiBase = () => (SERVERS.find((s) => s.key === $('server').value) || SERVERS[0]).base;
+
+let fmtTime, fmtDateTime;
+function setTimezone(tz) {
+  fmtTime = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+  fmtDateTime = new Intl.DateTimeFormat('en-GB', { timeZone: tz, day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+}
+const t = (ms) => (ms == null ? '' : fmtTime.format(ms));
+const dt = (ms) => (ms == null ? '' : fmtDateTime.format(ms));
+function dur(seconds) {
+  const s = Math.max(0, Math.round(seconds || 0));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  if (h) return h + 'h ' + m + 'm';
+  if (m) return m + 'm ' + sec + 's';
+  return sec + 's';
+}
+function apColor(mac) {
+  let h = 0;
+  for (const c of String(mac)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return AP_COLORS[h % AP_COLORS.length];
+}
+
+// ---- loading -------------------------------------------------------------------------------
+async function getJson(url) {
+  const response = await fetch(url, { cache: 'no-store' });
+  const body = await response.json().catch(() => null);
+  if (!response.ok) throw new Error((body && (body.error || body.message)) || 'HTTP ' + response.status);
+  return body;
+}
+
+async function loadFarms(selectId) {
+  const select = $('farm');
+  select.innerHTML = '<option value="">Loading farms…</option>';
+  try {
+    const body = await getJson(apiBase() + '/stats/feeder-device-timeline/farms');
+    select.innerHTML = '<option value="">Select a farm</option>' + body.farms.map((f) =>
+      '<option value="' + esc(f.farmId) + '">' + esc(f.name) + ' (' + f.feeders + ' feeders)</option>').join('');
+    if (selectId && body.farms.some((f) => f.farmId === selectId)) select.value = selectId;
+    else if (body.farms.length === 1) select.value = body.farms[0].farmId;
+  } catch (error) {
+    select.innerHTML = '<option value="">Could not load farms</option>';
+    showStatus('Could not load the farm list: ' + error.message, true);
+  }
+}
+
+async function loadPonds(selectId) {
+  const select = $('pond');
+  select.innerHTML = '<option value="">All ponds</option>';
+  const farmId = $('farm').value;
+  if (!farmId) return;
+  try {
+    const body = await getJson(apiBase() + '/stats/feeder-device-timeline/ponds?farmId=' + encodeURIComponent(farmId));
+    let sector = null, html = '<option value="">All ponds</option>';
+    for (const p of body.ponds) {
+      if (p.sectorName !== sector) {
+        if (sector !== null) html += '</optgroup>';
+        sector = p.sectorName;
+        html += '<optgroup label="' + esc(sector || 'No sector') + '">';
+      }
+      html += '<option value="' + esc(p.pondId) + '">' + esc(p.pondName) + ' (' + p.feeders + ')</option>';
+    }
+    select.innerHTML = html + (sector !== null ? '</optgroup>' : '');
+    if (selectId) select.value = selectId;
+  } catch (error) {
+    // the pond filter is optional; the whole farm can still be loaded
+  }
+}
+
+function showStatus(text, isError) {
+  const status = $('status');
+  status.hidden = false;
+  status.classList.toggle('error', Boolean(isError));
+  status.textContent = text;
+}
+
+// Progress eases from the last reported percent towards `until` while a step runs.
+const progress = { percent: 0, until: 0, timer: null };
+function setProgress(percent, step, until) {
+  progress.percent = Math.max(progress.percent, percent);
+  progress.until = Math.max(progress.percent, until ?? percent);
+  if (step) $('loader-step').textContent = step;
+  paintProgress();
+}
+function paintProgress() {
+  const p = Math.min(100, Math.round(progress.percent));
+  $('loader-fill').style.width = p + '%';
+  $('loader-pct').textContent = p + '%';
+  document.querySelector('.bar').setAttribute('aria-valuenow', p);
+}
+function startProgress() {
+  progress.percent = 0; progress.until = 0;
+  paintProgress();
+  clearInterval(progress.timer);
+  progress.timer = setInterval(() => {
+    if (progress.percent < progress.until) {
+      progress.percent += Math.max(0.15, (progress.until - progress.percent) * 0.08);
+      progress.percent = Math.min(progress.percent, progress.until);
+      paintProgress();
+    }
+  }, 250);
+}
+
+async function readStream(response, onProgress) {
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  for (;;) {
+    const { value, done } = await reader.read();
+    buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+    let newline;
+    while ((newline = buffer.indexOf('\n')) >= 0) {
+      const line = buffer.slice(0, newline).trim();
+      buffer = buffer.slice(newline + 1);
+      if (!line) continue;
+      const message = JSON.parse(line);
+      if (message.type === 'progress') onProgress(message.percent, message.step, message.until);
+      else if (message.type === 'result') return message.data;
+      else if (message.type === 'error') throw new Error(message.error);
+    }
+    if (done) throw new Error('The server closed the connection before the timeline finished');
+  }
+}
+
+function formQuery() {
+  const q = new URLSearchParams({ farmId: $('farm').value, date: $('date').value });
+  if ($('pond').value) q.set('pondId', $('pond').value);
+  return q;
+}
+
+async function fetchReport(query) {
+  const id = ++requestId;
+  $('status').hidden = true;
+  $('loader').hidden = false;
+  $('loader-step').textContent = 'Starting…';
+  startProgress();
+  const startedAt = Date.now();
+  const timer = setInterval(() => { if (id === requestId) $('loader-time').textContent = Math.round((Date.now() - startedAt) / 1000) + 's elapsed'; }, 1000);
+  $('loader-time').textContent = '';
+  $('report').classList.add('busy');
+  form.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+  const urlQuery = new URLSearchParams(query);
+  urlQuery.set('server', $('server').value);
+  history.replaceState(null, '', location.pathname + '?' + urlQuery.toString());
+  try {
+    const streamQuery = new URLSearchParams(query);
+    streamQuery.set('stream', '1');
+    const response = await fetch(apiBase() + '/stats/feeder-device-timeline?' + streamQuery.toString(), { cache: 'no-store', headers: { Accept: 'application/x-ndjson' } });
+    if (!response.ok) {
+      const body = await response.json().catch(() => null);
+      throw new Error((body && body.error) || 'HTTP ' + response.status);
+    }
+    const data = await readStream(response, (percent, step, until) => { if (id === requestId) setProgress(percent, step, until); });
+    if (id !== requestId) return;
+    lastQuery = query;
+    show(data);
+  } catch (error) {
+    if (id !== requestId) return;
+    showStatus('Could not load the timeline: ' + error.message, true);
+  } finally {
+    clearInterval(timer);
+    if (id === requestId) {
+      clearInterval(progress.timer);
+      $('loader').hidden = true;
+      $('report').classList.remove('busy');
+      form.querySelectorAll('button').forEach((b) => { b.disabled = false; });
+      $('reload').disabled = !lastQuery;
+    }
+  }
+}
+
+// ---- derived per-device facts ---------------------------------------------------------------
+function enrich(d) {
+  const s = d.socket;
+  const runs = d.network.runs;
+  let rssiSum = 0, rssiN = 0;
+  for (const r of runs) if (r.rssiAvg != null) { rssiSum += r.rssiAvg * r.packets; rssiN += r.packets; }
+  d.x = {
+    hasData: d.packets.count > 0 || s.events.length > 0 || d.rpcs.length > 0 || d.hydrophoneUpdates.length > 0,
+    disconnects: s.counts.disconnects,
+    offlineLong: s.longestOfflineSeconds >= 900,
+    nonDefault: d.network.onDefaultPercent != null && d.network.onDefaultPercent < 100,
+    bssidMismatch: Boolean(d.network.configuredBssid && d.network.defaultBssid && d.network.configuredBssid !== d.network.defaultBssid),
+    rssi: rssiN ? Math.round(rssiSum / rssiN) : null,
+    gaps: d.packets.gaps.filter((g) => g.from > D.window.from || g.to < D.window.dataUntil).length,
+    text: [d.deviceId, d.locationName, d.pondName, d.zoneName, d.sectorName, d.network.defaultBssid, d.network.configuredBssid,
+      ...d.network.routerMacs.map((r) => r.routerMac), ...d.network.ssids].join(' ').toLowerCase(),
+  };
+}
+
+function matchesShow(d, show) {
+  const x = d.x;
+  switch (show) {
+    case 'disconnects': return x.disconnects > 0;
+    case 'offline': return x.offlineLong;
+    case 'rpcFailed': return d.rpcCounts.not_received > 0;
+    case 'rpcOffline': return d.rpcCounts.offline > 0;
+    case 'hydrophone': return d.hydrophoneCounts.total > 0;
+    case 'hydroFailed': return d.hydrophoneCounts.not_received + d.hydrophoneCounts.offline > 0;
+    case 'switches': return d.network.switches > 0;
+    case 'nonDefault': return x.nonDefault;
+    case 'bssidMismatch': return x.bssidMismatch;
+    case 'fwChanged': return d.versions.changed;
+    case 'reboots': return d.packets.reboots.length > 0;
+    case 'gaps': return d.packets.count > 0 && x.gaps > 0;
+    case 'noData': return d.packets.count === 0;
+    default: return true;
+  }
+}
+
+function filtered() {
+  const q = $('search').value.trim().toLowerCase();
+  const sector = $('f-sector').value, pond = $('f-pond').value, show = $('f-show').value, fw = $('f-fw').value;
+  const hideEmpty = $('f-hide-empty').checked && show !== 'noData';
+  const list = D.devices.filter((d) => (!hideEmpty || d.x.hasData)
+    && (!sector || d.sectorName === sector)
+    && (!pond || d.pondId === pond)
+    && (!fw || d.versions.fwVersions.map(String).includes(fw))
+    && (!q || q.split(/\s+/).every((w) => d.x.text.includes(w)))
+    && matchesShow(d, show));
+  const sort = $('f-sort').value;
+  const by = {
+    disconnects: (a, b) => b.x.disconnects - a.x.disconnects,
+    offline: (a, b) => b.socket.offlineSeconds - a.socket.offlineSeconds,
+    rpcFailed: (a, b) => (b.rpcCounts.not_received + b.rpcCounts.offline) - (a.rpcCounts.not_received + a.rpcCounts.offline),
+    switches: (a, b) => b.network.switches - a.network.switches,
+    rssi: (a, b) => (a.x.rssi ?? 0) - (b.x.rssi ?? 0),
+  }[sort];
+  if (by) list.sort((a, b) => by(a, b) || natural(a.pondName, b.pondName) || natural(a.locationName, b.locationName));
+  return list;
+}
+
+// ---- rendering -------------------------------------------------------------------------------
+function show(data) {
+  D = data;
+  setTimezone(D.farm.timezone);
+  for (const d of D.devices) enrich(d);
+  shown = PAGE_SIZE;
+  openRows.clear();
+  view.from = D.window.from;
+  view.to = D.window.to;
+  fillZoomSelects();
+  $('report').hidden = false;
+
+  const resetH = String(Math.floor(D.farm.resetMinutes / 60)).padStart(2, '0') + ':' + String(D.farm.resetMinutes % 60).padStart(2, '0');
+  const pond = D.pondId ? D.ponds.find((p) => p.pondId === D.pondId) : null;
+  $('dayinfo').innerHTML = '<strong>' + esc(D.farm.name) + (pond ? ' · ' + esc(pond.pondName) : '') + '</strong> · farm day <strong>' + esc(D.date) + '</strong>: '
+    + esc(dt(D.window.from)) + ' → ' + esc(dt(D.window.to)) + ' (' + esc(D.farm.timezone) + ', reset ' + resetH + ')'
+    + (D.window.dataUntil < D.window.to ? ' · <strong>day in progress</strong>, data until ' + esc(t(D.window.dataUntil)) : '')
+    + ' · ' + D.totals.packets.toLocaleString() + ' packets, ' + D.totals.socketEvents.toLocaleString() + ' socket events'
+    + (D.replyLookup.available ? '' : ' · <span style="color:var(--bad)">device replies could not be checked: ' + esc(D.replyLookup.error || 'dc.deviceEvent lookup failed') + '</span>');
+
+  const sectors = [...new Set(D.devices.map((d) => d.sectorName).filter(Boolean))].sort(natural);
+  $('f-sector').innerHTML = '<option value="">All sectors</option>' + sectors.map((s) => '<option>' + esc(s) + '</option>').join('');
+  fillPondFilter();
+  const fws = [...new Set(D.devices.flatMap((d) => d.versions.fwVersions).map(String))].sort(natural);
+  $('f-fw').innerHTML = '<option value="">Any</option>' + fws.map((v) => '<option>' + esc(v) + '</option>').join('');
+  $('notes').innerHTML = D.notes.map((n) => '<li>' + esc(n) + '</li>').join('');
+  renderTiles();
+  renderTimeline();
+}
+
+function fillPondFilter() {
+  const sector = $('f-sector').value;
+  const current = $('f-pond').value;
+  const ponds = new Map();
+  for (const d of D.devices) if (d.pondId && (!sector || d.sectorName === sector)) ponds.set(d.pondId, d.pondName);
+  $('f-pond').innerHTML = '<option value="">All ponds</option>' + [...ponds.entries()].sort((a, b) => natural(a[1], b[1]))
+    .map(([id, name]) => '<option value="' + esc(id) + '">' + esc(name) + '</option>').join('');
+  if (ponds.has(current)) $('f-pond').value = current;
+}
+
+function renderTiles() {
+  const list = D.devices.filter((d) => d.x.hasData);
+  const sum = (f) => list.reduce((s, d) => s + f(d), 0);
+  const count = (f) => list.filter(f).length;
+  const rpc = { total: sum((d) => d.rpcCounts.total), received: sum((d) => d.rpcCounts.received), nr: sum((d) => d.rpcCounts.not_received), off: sum((d) => d.rpcCounts.offline), unk: sum((d) => d.rpcCounts.unknown) };
+  const hydro = { total: sum((d) => d.hydrophoneCounts.total), received: sum((d) => d.hydrophoneCounts.received), nr: sum((d) => d.hydrophoneCounts.not_received), off: sum((d) => d.hydrophoneCounts.offline) };
+  const fwCounts = {};
+  for (const d of list) { const v = d.versions.fwRuns.at(-1)?.fwVersion; if (v != null) fwCounts[v] = (fwCounts[v] || 0) + 1; }
+  const tiles = [
+    ['Devices with data', list.length, (D.devices.length - list.length) + ' without data'],
+    ['Online all day', count((d) => d.socket.offlineSeconds < 60), count((d) => d.x.offlineLong) + ' offline 15 min+'],
+    ['Socket disconnects', sum((d) => d.socket.counts.disconnects), count((d) => d.socket.counts.disconnects > 0) + ' devices'],
+    ['RPCs sent', rpc.total, rpc.unk + ' unknown'],
+    ['RPCs received', rpc.total ? Math.round((rpc.received / rpc.total) * 100) + '%' : '–', rpc.received + ' of ' + rpc.total],
+    ['Not received', rpc.nr, count((d) => d.rpcCounts.not_received > 0) + ' devices'],
+    ['Sent while offline', rpc.off, count((d) => d.rpcCounts.offline > 0) + ' devices'],
+    ['Hydrophone updates', hydro.total, hydro.total ? Math.round((hydro.received / hydro.total) * 100) + '% received · ' + (hydro.nr + hydro.off) + ' not' : 'none'],
+    ['Switched AP', count((d) => d.network.switches > 0), sum((d) => d.network.switches) + ' switches'],
+    ['Off default BSSID', count((d) => d.x.nonDefault), count((d) => d.x.bssidMismatch) + ' default ≠ server'],
+    ['Firmware', Object.keys(fwCounts).length + ' versions', Object.entries(fwCounts).sort((a, b) => b[1] - a[1]).map(([v, n]) => 'v' + v + ': ' + n).join(', ')],
+    ['Rebooted', count((d) => d.packets.reboots.length > 0), count((d) => d.versions.changed) + ' firmware changes'],
+  ];
+  $('tiles').innerHTML = tiles.map(([name, value, sub]) =>
+    '<div class="tile"><div class="name">' + esc(name) + '</div><div class="value">' + esc(value) + '</div><div class="sub">' + esc(sub) + '</div></div>').join('');
+}
+
+// The zoomed part of the farm day the lanes show; the whole day by default
+const view = { from: 0, to: 0 };
+const pct = (ms) => Math.max(0, Math.min(100, ((ms - view.from) / (view.to - view.from)) * 100));
+const inView = (ms) => ms >= view.from && ms <= view.to;
+const overlaps = (from, to) => to >= view.from && from <= view.to;
+const span = (from, to) => 'left:' + pct(from).toFixed(3) + '%;width:' + Math.max(0.05, pct(to) - pct(from)).toFixed(3) + '%';
+const tip = (text) => ' data-tip="' + esc(text) + '"';
+
+function axisHtml() {
+  let html = '';
+  const minute = 60000;
+  const minutes = (view.to - view.from) / minute;
+  // about 8-12 labels whatever the zoom
+  const step = [5, 10, 15, 30, 60, 120, 240].find((s) => minutes / s <= 12) || 240;
+  const first = Math.ceil(view.from / (step * minute)) * step * minute;
+  for (let ms = first; ms <= view.to; ms += step * minute) {
+    html += '<span class="tick" style="left:' + pct(ms).toFixed(3) + '%">' + esc(t(ms).slice(0, 5)) + '</span>';
+  }
+  return html;
+}
+
+const HOUR_MS = 3600000;
+function fillZoomSelects() {
+  const options = [];
+  for (let ms = D.window.from; ms <= D.window.to; ms += HOUR_MS) options.push('<option value="' + ms + '">' + esc(t(ms).slice(0, 5)) + '</option>');
+  $('z-from').innerHTML = options.join('');
+  $('z-to').innerHTML = options.join('');
+  syncZoomSelects();
+}
+function syncZoomSelects() {
+  const nearest = (select, ms) => {
+    let best = select.options[0];
+    for (const o of select.options) if (Math.abs(Number(o.value) - ms) < Math.abs(Number(best.value) - ms)) best = o;
+    select.value = best.value;
+  };
+  nearest($('z-from'), view.from);
+  nearest($('z-to'), view.to);
+  $('z-label').textContent = view.from === D.window.from && view.to === D.window.to ? 'Whole day' : t(view.from).slice(0, 5) + ' – ' + t(view.to).slice(0, 5);
+}
+function setView(from, to) {
+  from = Math.max(D.window.from, Math.min(from, D.window.to));
+  to = Math.max(D.window.from, Math.min(to, D.window.to));
+  if (to - from < 5 * 60000) return; // 5 min is the closest zoom
+  view.from = from;
+  view.to = to;
+  syncZoomSelects();
+  renderTimeline();
+}
+
+const HYDRO_LABELS = { esf: 'esf', fi: 'fi', fr: 'fr', episodeTime: 'episode', breakTime: 'break' };
+function hydroValues(h) {
+  return 'esf ' + (h.esf ?? '–') + ' · fi ' + (h.fi ?? '–') + 's · fr ' + (h.fr ?? '–') + ' · episode ' + dur(h.episodeTime) + ' · break ' + dur(h.breakTime)
+    + (h.feedStartTime ? ' · feed ' + t(h.feedStartTime) + '–' + t(h.feedStopTime) : '');
+}
+function hydroChanges(h) {
+  return h.changes.map((c) => HYDRO_LABELS[c.field] + ' ' + (c.from ?? '–') + ' → ' + (c.to ?? '–')).join(', ');
+}
+function hydroTip(h) {
+  return 'Hydrophone update at ' + t(h.ts) + (h.sentBy ? ' by ' + h.sentBy : '')
+    + '\n' + hydroValues(h)
+    + (h.changes.length ? '\nChanged: ' + hydroChanges(h) : '')
+    + (h.routineRpcAt ? '\nupdateRoutine sent ' + t(h.routineRpcAt) : '\nno updateRoutine RPC logged')
+    + '\n' + h.status.replace('_', ' ').toUpperCase() + ': ' + h.detail + (h.socketOnline ? '' : '\nsocket was offline');
+}
+
+// ---- fetched config / routine --------------------------------------------------------------
+const FETCH_NAMES = {
+  GET_CONFIGURATION: 'configuration', GET_SCHEDULE_ROUTINE: 'schedule routine',
+  GET_CHECKTRAY_ROUTINE: 'checktray routine', GET_HYDROPHONE_ROUTINE: 'hydrophone routine',
+};
+const CONFIG_LABELS = {
+  operationMode: 'mode', feederRole: 'role', bssid: 'BSSID', deviceName: 'name', pondName: 'pond', gramsPerRotation: 'g/rotation',
+  augerMotorRpm: 'auger rpm', spinnerMotorRpm: 'spinner rpm', ampsLimit: 'amps limit', continueFeed: 'continue feed',
+  runOffline: 'run offline', TdfResetTime: 'reset', hydrophoneDeviceId: 'hydrophone',
+  scheduleId: 'schedule', feedType: 'feed type', isSchAct: 'schedule active', maxDayFeed: 'max day feed', esf: 'esf', fi: 'fi', fr: 'fr',
+  feedStartTime: 'feed start', feedStopTime: 'feed stop', episodeTime: 'episode', breakTime: 'break', slots: 'slots',
+};
+// minutes into the local day -> HH:MM
+const hm = (minutes) => (minutes == null || minutes < 0 ? '–' : String(Math.floor(minutes / 60) % 24).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0'));
+function fetchValue(field, value) {
+  if (value == null) return '–';
+  if (field === 'TdfResetTime') return hm(value);
+  if (field === 'feedStartTime' || field === 'feedStopTime') return t(value);
+  if (field === 'episodeTime' || field === 'breakTime') return dur(value);
+  if (field === 'slots') return value + ' slots';
+  return String(value);
+}
+function fetchPayloadLines(p) {
+  if (!p) return [];
+  if ('operationMode' in p) {
+    return Object.keys(CONFIG_LABELS).filter((k) => k in p && p[k] != null).map((k) => CONFIG_LABELS[k] + ': ' + fetchValue(k, p[k]));
+  }
+  const head = [];
+  if (p.scheduleId != null) head.push('schedule ' + p.scheduleId + (p.feedType ? ' (' + p.feedType + ')' : '') + (p.isSchAct === false ? ' · NOT active' : ''));
+  if (p.maxDayFeed != null) head.push('max day feed ' + p.maxDayFeed + ' kg');
+  if (p.esf != null || p.fi != null || p.fr != null) head.push('esf ' + (p.esf ?? '–') + ' · fi ' + (p.fi ?? '–') + 's · fr ' + (p.fr ?? '–'));
+  if (p.feedStartTime) head.push('feed ' + t(p.feedStartTime) + ' – ' + t(p.feedStopTime) + (p.episodeTime ? ' · episode ' + dur(p.episodeTime) : '') + (p.breakTime ? ' · break ' + dur(p.breakTime) : ''));
+  const total = p.slots.reduce((s, x) => s + (x.act === false ? 0 : Number(x.tf) || 0), 0);
+  const slots = p.slots.map((s) => '  ' + hm(s.st) + '–' + hm(s.et) + (s.tf != null ? '  ' + s.tf + ' kg' : '') + (s.esf != null ? '  esf ' + s.esf : '') + (s.fi != null ? '  fi ' + s.fi : '') + (s.act === false ? '  (off)' : ''));
+  return [...head, p.slots.length + ' slot' + (p.slots.length === 1 ? '' : 's') + (total ? ', ' + Math.round(total * 100) / 100 + ' kg planned' : '') + ':', ...slots];
+}
+const SLOT_LABELS = { et: 'end', tf: 'kg', esf: 'esf', fi: 'fi', act: 'active' };
+function fetchChangesText(f) {
+  return f.changes.map((c) => {
+    if (c.field !== 'slot') return (CONFIG_LABELS[c.field] || c.field) + ' ' + fetchValue(c.field, c.from) + ' → ' + fetchValue(c.field, c.to);
+    const slot = 'slot ' + hm(c.st) + '–' + hm(c.et);
+    if (c.added) return slot + ' added';
+    if (c.removed) return slot + ' removed';
+    return slot + ' ' + c.fields.map((x) => SLOT_LABELS[x.key] + ' ' + (x.key === 'et' ? hm(x.from) : x.from ?? '–') + ' → ' + (x.key === 'et' ? hm(x.to) : x.to ?? '–')).join(', ');
+  }).join('\n  ');
+}
+// The fetch that confirmed an updateConfig / updateRoutine RPC, and what it brought
+function rpcFetchText(d, r) {
+  const f = r.receivedAt != null && d.fetches.find((x) => x.ts === r.receivedAt);
+  if (!f) return '';
+  return '\n\n' + fetchTip(d, f);
+}
+function fetchTip(d, f) {
+  const p = d.fetchPayloads[f.payload];
+  return 'Fetched ' + (FETCH_NAMES[f.action] || f.action) + ' at ' + t(f.ts) + ' (API call)'
+    + (f.changes.length ? '\nCHANGED:\n  ' + fetchChangesText(f) : '\nsame as the previous fetch')
+    + '\n' + fetchPayloadLines(p).join('\n');
+}
+
+function rowHtml(d) {
+  const s = d.socket;
+  const badges = [];
+  const fw = d.versions.fwVersions;
+  if (fw.length) badges.push('<span class="chip"' + tip('fwVersion during the day') + '>fw ' + esc(fw.join(' → ')) + '</span>');
+  if (d.versions.fdcVersions.length) badges.push('<span class="chip muted"' + tip('fdcFwVersion') + '>fdc ' + esc(d.versions.fdcVersions.map((v) => v.fdcFwVersion).join(', ')) + '</span>');
+  if (s.counts.disconnects) badges.push('<span class="chip bad">' + s.counts.disconnects + ' disc</span>');
+  if (d.network.switches) badges.push('<span class="chip warn">' + d.network.switches + ' AP sw</span>');
+  if (d.rpcCounts.not_received) badges.push('<span class="chip bad">' + d.rpcCounts.not_received + ' RPC ✗</span>');
+  if (d.rpcCounts.offline) badges.push('<span class="chip warn">' + d.rpcCounts.offline + ' RPC offline</span>');
+  const hydroMissed = d.hydrophoneCounts.not_received + d.hydrophoneCounts.offline;
+  if (hydroMissed) badges.push('<span class="chip bad"' + tip(hydroMissed + ' of ' + d.hydrophoneCounts.total + ' hydrophone updates not fetched') + '>' + hydroMissed + ' hydro ✗</span>');
+  if (d.packets.reboots.length) badges.push('<span class="chip warn">' + d.packets.reboots.length + ' reboot</span>');
+  if (d.x.bssidMismatch) badges.push('<span class="chip warn"' + tip('Device default ' + d.network.defaultBssid + ' ≠ server ' + d.network.configuredBssid) + '>BSSID ≠ server</span>');
+  if (!d.inNeo4j) badges.push('<span class="chip muted"' + tip('Not the current device of a feeder location in Neo4j (sent packets for this farm)') + '>not in hierarchy</span>');
+  if (!d.packets.count) badges.push('<span class="chip muted">no packets</span>');
+
+  // socket lane
+  let socket = '';
+  const end = D.window.dataUntil;
+  let cursor = D.window.from;
+  for (const iv of s.online) {
+    if (iv.from > cursor && overlaps(cursor, iv.from)) socket += '<i class="seg offline" style="' + span(cursor, iv.from) + '"' + tip('Socket offline ' + t(cursor) + ' – ' + t(iv.from) + ' (' + dur((iv.from - cursor) / 1000) + ')') + '></i>';
+    if (overlaps(iv.from, iv.to)) socket += '<i class="seg online" style="' + span(iv.from, iv.to) + '"' + tip('Socket online ' + t(iv.from) + ' – ' + (iv.open ? 'end' : t(iv.to)) + ' (' + dur((iv.to - iv.from) / 1000) + ')') + '></i>';
+    cursor = Math.max(cursor, iv.to);
+  }
+  if (cursor < end && overlaps(cursor, end)) socket += '<i class="seg offline" style="' + span(cursor, end) + '"' + tip((s.events.length || s.initialState !== 'unknown' ? 'Socket offline ' : 'No socket events ') + t(cursor) + ' – ' + t(end)) + '></i>';
+  for (const e of s.events) {
+    if (e.event === 'disconnect' && !e.duplicateClose && inView(e.ts)) {
+      socket += '<i class="mark disc" style="left:' + pct(e.ts).toFixed(3) + '%"' + tip('Disconnect ' + t(e.ts) + '\n' + e.reason + (e.durationSeconds != null ? '\nsession ' + dur(e.durationSeconds) : '')) + '></i>';
+    }
+  }
+
+  // network lane
+  let net = '';
+  d.network.runs.forEach((r, i) => {
+    const prev = d.network.runs[i - 1];
+    if (!overlaps(r.from, Math.max(r.to, r.from + 60000))) return;
+    net += '<i class="seg' + (r.onDefault === false ? ' nondefault' : '') + '" style="' + span(r.from, Math.max(r.to, r.from + 60000)) + ';background-color:' + apColor(r.routerMac) + '"'
+      + tip('Router ' + r.routerMac + (r.wifiSsid ? ' (' + r.wifiSsid + ')' : '') + '\n' + t(r.from) + ' – ' + t(r.to) + ', ' + r.packets + ' packets'
+        + '\nRSSI avg ' + (r.rssiAvg ?? '–') + ' (min ' + (r.rssiMin ?? '–') + ', max ' + (r.rssiMax ?? '–') + ')'
+        + '\nDefault BSSID ' + (r.defaultBssid || '–') + (r.onDefault === false ? ' — NOT on default' : r.onDefault ? ' — on default' : '')
+        + (prev && !r.afterGap ? '\nSwitched from ' + prev.routerMac + ', apSwitchRsn ' + (r.apSwitchRsn ?? '–') : '')) + '></i>';
+    if (prev && !r.afterGap && inView(r.from)) net += '<i class="mark switch" style="left:' + pct(r.from).toFixed(3) + '%"></i>';
+  });
+
+  // packets lane
+  let pk = '';
+  if (d.packets.count && overlaps(d.packets.first, d.packets.last)) pk += '<i class="seg packets" style="' + span(d.packets.first, d.packets.last) + '"' + tip(d.packets.count + ' packets, ' + t(d.packets.first) + ' – ' + t(d.packets.last)) + '></i>';
+  for (const g of d.packets.gaps) if (overlaps(g.from, g.to)) pk += '<i class="seg gap" style="' + span(g.from, g.to) + '"' + tip('No packets ' + t(g.from) + ' – ' + t(g.to) + ' (' + dur((g.to - g.from) / 1000) + ')') + '></i>';
+  for (const r of d.packets.reboots) if (inView(r.ts)) pk += '<i class="mark reboot" style="left:' + pct(r.ts).toFixed(3) + '%"' + tip('Reboot ' + t(r.ts) + ' (' + r.frameType + ' frame, isReboot ' + r.isReboot + ')') + '></i>';
+  d.versions.fwRuns.forEach((r, i) => {
+    if (i > 0 && inView(r.from)) pk += '<i class="mark fw" style="left:' + pct(r.from).toFixed(3) + '%"' + tip('Firmware ' + d.versions.fwRuns[i - 1].fwVersion + ' → ' + r.fwVersion + ' at ' + t(r.from)) + '></i>';
+  });
+
+  // fetch lane: config / routine fetches the device made over the HTTP APIs
+  let fe = '';
+  const fetches = d.fetches.filter((f) => inView(f.ts));
+  for (const f of fetches) {
+    fe += '<i class="ftick' + (f.changes.length ? ' changed' : '') + '" style="left:' + pct(f.ts).toFixed(3) + '%"' + tip(fetchTip(d, f)) + '></i>';
+  }
+
+  // rpc lane
+  let rp = '';
+  const rpcs = d.rpcs.filter((r) => inView(r.ts));
+  for (const r of rpcs) {
+    rp += '<i class="rdot ' + r.status + (r.sentBy && r.sentBy !== 'server' ? ' user' : '') + '" style="left:' + pct(r.ts).toFixed(3) + '%"'
+      + tip(r.method + ' at ' + t(r.ts) + ' by ' + (r.sentBy || '–') + (r.retryAttempt ? ' (retry ' + r.retryAttempt + ')' : '')
+        + (Object.keys(r.params).length ? '\n' + JSON.stringify(r.params) : '')
+        + '\n' + r.status.replace('_', ' ').toUpperCase() + ': ' + r.detail + (r.socketOnline ? '' : '\nsocket was offline')
+        + rpcFetchText(d, r)) + '></i>';
+  }
+
+  // hydrophone lane: the feed window of the latest update as a band, a diamond per update
+  let hy = '';
+  const lastUpdate = d.hydrophoneUpdates[d.hydrophoneUpdates.length - 1];
+  if (lastUpdate && lastUpdate.feedStartTime && lastUpdate.feedStopTime > lastUpdate.feedStartTime && overlaps(lastUpdate.feedStartTime, lastUpdate.feedStopTime)) {
+    hy += '<i class="hfeed" style="' + span(lastUpdate.feedStartTime, lastUpdate.feedStopTime) + '"' + tip('Latest hydrophone feed window ' + t(lastUpdate.feedStartTime) + ' – ' + t(lastUpdate.feedStopTime)) + '></i>';
+  }
+  const hydroUpdates = d.hydrophoneUpdates.filter((h) => inView(h.ts));
+  for (const h of hydroUpdates) hy += '<i class="hdot ' + h.status + '" style="left:' + pct(h.ts).toFixed(3) + '%"' + tip(hydroTip(h)) + '></i>';
+
+  const open = openRows.has(d.deviceId);
+  return '<div class="row' + (open ? ' open' : '') + '" data-id="' + esc(d.deviceId) + '">'
+    + '<div class="row-head" tabindex="0" role="button" aria-expanded="' + open + '">'
+    + '<div class="label"><div class="loc">' + esc(d.locationName || '–') + (d.zoneName ? ' <span class="mac">· ' + esc(d.zoneName) + '</span>' : '') + '</div>'
+    + '<div class="mac">' + esc(d.deviceId) + '</div><div class="badges">' + badges.join('') + '</div></div>'
+    + '<div class="lanes">'
+    + '<span class="lane-name">Socket</span><div class="lane">' + socket + '</div>'
+    + '<span class="lane-name">Router</span><div class="lane">' + net + '</div>'
+    + '<span class="lane-name">Packets</span><div class="lane">' + pk + '</div>'
+    + '<span class="lane-name"' + tip(rpcs.length + ' RPCs in view') + '>RPC <b>' + rpcs.length + '</b></span><div class="lane rpc">' + rp + '</div>'
+    + '<span class="lane-name"' + tip(fetches.length + ' config / routine fetches (API calls) in view') + '>Fetch <b>' + fetches.length + '</b></span><div class="lane fetch">' + fe + '</div>'
+    + (d.hydrophoneUpdates.length ? '<span class="lane-name"' + tip(hydroUpdates.length + ' hydrophone updates in view') + '>Hydro <b>' + hydroUpdates.length + '</b></span><div class="lane hydro">' + hy + '</div>' : '')
+    + '</div></div>'
+    + (open ? detailHtml(d) : '')
+    + '</div>';
+}
+
+function renderTimeline() {
+  const list = filtered();
+  const totalWithData = D.devices.filter((d) => d.x.hasData).length;
+  $('count').textContent = list.length + ' of ' + D.devices.length + ' devices shown (' + totalWithData + ' with data)';
+  if (!list.length) {
+    $('timeline').innerHTML = '<div class="empty">No devices match these filters.</div>';
+    return;
+  }
+  let html = '<div class="axis-row"><div>Device</div><div class="axis">' + axisHtml() + '</div></div>';
+  const byLocation = $('f-sort').value === 'location';
+  let pond = null;
+  for (const d of list.slice(0, shown)) {
+    const key = d.sectorName + '|' + d.pondName;
+    if (byLocation && key !== pond) {
+      pond = key;
+      const n = list.filter((x) => x.sectorName + '|' + x.pondName === key).length;
+      html += '<div class="pond-head">' + esc(d.pondName || 'No pond') + ' <span>· ' + esc(d.sectorName || '') + ' · ' + n + ' devices</span></div>';
+    }
+    html += rowHtml(d);
+  }
+  if (list.length > shown) html += '<div class="more-row"><button class="reset" type="button" id="more">Show ' + Math.min(PAGE_SIZE, list.length - shown) + ' more (' + (list.length - shown) + ' left)</button></div>';
+  $('timeline').innerHTML = html;
+}
+
+// ---- detail ----------------------------------------------------------------------------------
+const EVENT_TYPES = [['socket', 'Socket'], ['rpc', 'RPC'], ['hydrophone', 'Hydrophone'], ['fetch', 'Fetch'], ['network', 'Network'], ['device', 'Device']];
+const hiddenTypes = new Set(['fetch']);
+
+function eventsOf(d) {
+  const ev = [];
+  for (const e of d.socket.events) {
+    if (e.event === 'connect') ev.push({ ts: e.ts, type: 'socket', what: 'Connected', info: e.transport || '' });
+    else if (e.event === 'disconnect') ev.push({ ts: e.ts, type: 'socket', what: e.duplicateClose ? 'Old socket closed' : 'Disconnected', info: e.reason + (e.durationSeconds != null ? ' · session ' + dur(e.durationSeconds) : ''), cls: e.duplicateClose ? '' : 'not_received' });
+    else ev.push({ ts: e.ts, type: 'socket', what: 'Duplicate connection', info: 'server replaced the old socket' });
+  }
+  for (const r of d.rpcs) {
+    ev.push({ ts: r.ts, type: 'rpc', what: 'RPC ' + r.method, cls: r.status,
+      info: '<span class="st ' + r.status + '">' + esc(r.status.replace('_', ' ')) + '</span> · ' + esc(r.detail)
+        + ' · by ' + esc(r.sentBy || '–') + (r.retryAttempt ? ' · retry ' + r.retryAttempt : '') + (r.eventId ? ' · event ' + r.eventId : '')
+        + (Object.keys(r.params).length ? '<br><span class="mono">' + esc(JSON.stringify(r.params)) + '</span>' : '') + (r.socketOnline ? '' : ' · socket offline'), html: true });
+  }
+  for (const h of d.hydrophoneUpdates) {
+    ev.push({ ts: h.ts, type: 'hydrophone', what: 'Hydrophone update', cls: h.status,
+      info: '<span class="st ' + h.status + '">' + esc(h.status.replace('_', ' ')) + '</span> · ' + esc(h.detail)
+        + (h.routineRpcAt ? ' · updateRoutine ' + esc(t(h.routineRpcAt)) : '')
+        + '<br>' + esc(hydroValues(h)) + (h.changes.length ? '<br>Changed: ' + esc(hydroChanges(h)) : '') + (h.socketOnline ? '' : ' · socket offline'), html: true });
+  }
+  for (const f of d.fetches) {
+    ev.push({ ts: f.ts, type: 'fetch', what: 'Fetched ' + (FETCH_NAMES[f.action] || f.action), cls: f.changes.length ? 'received' : '', html: true,
+      info: 'API call · ' + (f.changes.length ? '<strong>changed: ' + esc(fetchChangesText(f)) + '</strong>' : 'same as the previous fetch')
+        + '<div class="fetch-data">' + esc(fetchPayloadLines(d.fetchPayloads[f.payload]).join('\n')) + '</div>' });
+  }
+  d.network.runs.forEach((r, i) => {
+    const prev = d.network.runs[i - 1];
+    ev.push({ ts: r.from, type: 'network', what: i === 0 ? 'Router at start' : r.afterGap ? 'Router after packet gap' : 'Switched router',
+      info: (prev && !r.afterGap ? prev.routerMac + ' → ' : '') + r.routerMac + (r.wifiSsid ? ' (' + r.wifiSsid + ')' : '') + ' · RSSI avg ' + (r.rssiAvg ?? '–')
+        + ' · ' + r.packets + ' pk' + (r.apSwitchRsn != null && i > 0 ? ' · apSwitchRsn ' + r.apSwitchRsn : '') + (r.onDefault === false ? ' · not default (' + (r.defaultBssid || '–') + ')' : ''),
+      cls: r.onDefault === false ? 'offline' : '' });
+  });
+  d.network.defaultBssids.forEach((b, i) => { if (i > 0) ev.push({ ts: b.from, type: 'network', what: 'Device default BSSID changed', info: d.network.defaultBssids[i - 1].bssid + ' → ' + b.bssid, cls: 'offline' }); });
+  d.network.configuredBssids.forEach((b, i) => ev.push({ ts: b.ts, type: 'network', what: i ? 'Server BSSID changed' : 'Server BSSID', info: (i ? d.network.configuredBssids[i - 1].bssid + ' → ' : '') + b.bssid }));
+  for (const w of d.wifiUpdates) ev.push({ ts: w.ts, type: 'network', what: 'Wi-Fi credentials updated', info: w.wifiSsid + (w.source ? ' via ' + w.source : '') });
+  for (const r of d.packets.reboots) ev.push({ ts: r.ts, type: 'device', what: 'Reboot', info: r.frameType + ' frame, isReboot ' + r.isReboot, cls: 'offline' });
+  d.versions.fwRuns.forEach((r, i) => { if (i > 0) ev.push({ ts: r.from, type: 'device', what: 'Firmware changed', info: d.versions.fwRuns[i - 1].fwVersion + ' → ' + r.fwVersion, cls: 'received' }); });
+  for (const g of d.packets.gaps) ev.push({ ts: g.from, type: 'device', what: 'No packets', info: t(g.from) + ' – ' + t(g.to) + ' (' + dur((g.to - g.from) / 1000) + ')', cls: 'unknown' });
+  return ev.sort((a, b) => a.ts - b.ts);
+}
+
+function detailHtml(d) {
+  const n = d.network, s = d.socket;
+  const reasons = Object.entries(s.counts.reasons).map(([k, v]) => k + ' ×' + v).join(', ') || 'none';
+  const facts = [
+    ['Location', [d.sectorName, d.pondName, d.zoneName, d.locationName].filter(Boolean).join(' / ') || '–'],
+    ['Firmware (fwVersion)', d.versions.fwRuns.map((r) => r.fwVersion + ' (' + t(r.from) + '–' + t(r.to) + ')').join(' → ') || '–'],
+    ['FDC firmware', d.versions.fdcVersions.map((v) => v.fdcFwVersion + ' (' + v.packets + ' pk)').join(', ') || '–'],
+    ['Default BSSID (device)', n.defaultBssid || '–'],
+    ['Server BSSID (config)', n.configuredBssid || 'no config fetched this day'],
+    ['On default BSSID', n.onDefaultPercent != null ? n.onDefaultPercent + '% of packets' : '–'],
+    ['Routers connected', n.routerMacs.map((r) => r.routerMac + ' ×' + r.packets).join(', ') || '–'],
+    ['SSID', n.ssids.join(', ') || '–'],
+    ['AP switches', n.switches],
+    ['Socket at day start', s.initialState],
+    ['Connects / disconnects', s.counts.connects + ' / ' + s.counts.disconnects + (s.counts.duplicateCloses ? ' (+' + s.counts.duplicateCloses + ' old-socket closes)' : '')],
+    ['Disconnect reasons', reasons],
+    ['Offline', dur(s.offlineSeconds) + ' · longest ' + dur(s.longestOfflineSeconds)],
+    ['Packets', d.packets.count + (d.packets.count ? ' · ' + t(d.packets.first) + ' – ' + t(d.packets.last) : '')],
+    ['RPCs', d.rpcCounts.total + ' · received ' + d.rpcCounts.received + ' · not received ' + d.rpcCounts.not_received + ' · offline ' + d.rpcCounts.offline + ' · unknown ' + d.rpcCounts.unknown],
+    ['Hydrophone updates', d.hydrophoneCounts.total ? d.hydrophoneCounts.total + ' · received ' + d.hydrophoneCounts.received + ' · not received ' + d.hydrophoneCounts.not_received + ' · offline ' + d.hydrophoneCounts.offline : 'none'],
+    ['Config / routine fetches', d.fetches.length],
+  ];
+  const ev = eventsOf(d).filter((e) => !hiddenTypes.has(e.type));
+  const routers = n.routerMacs.map((r) => '<span><i class="apsw" style="background:' + apColor(r.routerMac) + '"></i><span class="mono">' + esc(r.routerMac) + '</span></span>').join(' ');
+  return '<div class="detail">'
+    + '<dl class="facts">' + facts.map(([k, v]) => '<div><dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd></div>').join('') + '</dl>'
+    + (routers ? '<h3>Router colours</h3><div class="legend" style="margin:0">' + routers + '</div>' : '')
+    + '<h3>Events <span class="type-filter">' + EVENT_TYPES.map(([k, label]) => '<label class="check" style="padding:0"><input type="checkbox" data-type="' + k + '"' + (hiddenTypes.has(k) ? '' : ' checked') + '> ' + label + '</label>').join('') + '</span></h3>'
+    + (ev.length ? '<div class="scroll"><table><thead><tr><th>Time</th><th>Type</th><th>Event</th><th>Details</th></tr></thead><tbody>'
+      + ev.map((e) => '<tr><td class="mono">' + esc(t(e.ts)) + '</td><td>' + esc(e.type) + '</td><td class="' + (e.cls ? 'st ' + e.cls : '') + '">' + esc(e.what) + '</td><td class="wrap">' + (e.html ? e.info : esc(e.info)) + '</td></tr>').join('')
+      + '</tbody></table></div>' : '<p class="count">No events of these types.</p>')
+    + '</div>';
+}
+
+function toggleRow(row) {
+  const id = row.dataset.id;
+  if (openRows.has(id)) openRows.delete(id); else openRows.add(id);
+  const d = D.devices.find((x) => x.deviceId === id);
+  row.outerHTML = rowHtml(d);
+}
+
+// ---- events ----------------------------------------------------------------------------------
+$('timeline').addEventListener('click', (event) => {
+  if (event.target.id === 'more') { shown += PAGE_SIZE; renderTimeline(); return; }
+  const typeBox = event.target.closest('input[data-type]');
+  if (typeBox) {
+    if (typeBox.checked) hiddenTypes.delete(typeBox.dataset.type); else hiddenTypes.add(typeBox.dataset.type);
+    for (const row of document.querySelectorAll('.row.open')) row.outerHTML = rowHtml(D.devices.find((x) => x.deviceId === row.dataset.id));
+    return;
+  }
+  const head = event.target.closest('.row-head');
+  if (head) toggleRow(head.parentElement);
+});
+$('timeline').addEventListener('keydown', (event) => {
+  const head = event.target.closest('.row-head');
+  if (head && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); toggleRow(head.parentElement); }
+});
+
+const tipEl = $('tip');
+document.addEventListener('mousemove', (event) => {
+  const el = event.target.closest('[data-tip]');
+  if (!el) { tipEl.hidden = true; return; }
+  tipEl.textContent = el.dataset.tip;
+  tipEl.hidden = false;
+  const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+  let x = event.clientX + 14, y = event.clientY + 14;
+  if (x + w > innerWidth - 8) x = event.clientX - w - 14;
+  if (y + h > innerHeight - 8) y = event.clientY - h - 14;
+  tipEl.style.left = Math.max(8, x) + 'px';
+  tipEl.style.top = Math.max(8, y) + 'px';
+});
+
+$('z-from').addEventListener('change', () => setView(Number($('z-from').value), Math.max(view.to, Number($('z-from').value) + HOUR_MS)));
+$('z-to').addEventListener('change', () => setView(Math.min(view.from, Number($('z-to').value) - HOUR_MS), Number($('z-to').value)));
+$('z-all').addEventListener('click', () => setView(D.window.from, D.window.to));
+$('z-in').addEventListener('click', () => { const mid = (view.from + view.to) / 2, half = (view.to - view.from) / 4; setView(mid - half, mid + half); });
+$('z-out').addEventListener('click', () => {
+  const mid = (view.from + view.to) / 2, half = view.to - view.from;
+  let from = mid - half, to = mid + half;
+  if (from < D.window.from) { to += D.window.from - from; from = D.window.from; }
+  if (to > D.window.to) { from -= to - D.window.to; to = D.window.to; }
+  setView(from, to);
+});
+
+// Drag across the time axis to zoom into that period; double-click it for the whole day
+let brush = null;
+const axisTime = (axis, clientX) => {
+  const rect = axis.getBoundingClientRect();
+  const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+  return { ms: view.from + ratio * (view.to - view.from), x: ratio * rect.width };
+};
+$('timeline').addEventListener('mousedown', (event) => {
+  const axis = event.target.closest('.axis');
+  if (!axis || event.button !== 0) return;
+  event.preventDefault();
+  const start = axisTime(axis, event.clientX);
+  const el = document.createElement('div');
+  el.className = 'brush';
+  el.style.left = start.x + 'px';
+  el.style.width = '0px';
+  axis.appendChild(el);
+  brush = { axis, start, el };
+});
+document.addEventListener('mousemove', (event) => {
+  if (!brush) return;
+  const now = axisTime(brush.axis, event.clientX);
+  brush.el.style.left = Math.min(brush.start.x, now.x) + 'px';
+  brush.el.style.width = Math.abs(now.x - brush.start.x) + 'px';
+});
+document.addEventListener('mouseup', (event) => {
+  if (!brush) return;
+  const end = axisTime(brush.axis, event.clientX);
+  const { start } = brush;
+  brush.el.remove();
+  brush = null;
+  if (Math.abs(end.x - start.x) > 6) setView(Math.min(start.ms, end.ms), Math.max(start.ms, end.ms));
+});
+$('timeline').addEventListener('dblclick', (event) => { if (event.target.closest('.axis')) setView(D.window.from, D.window.to); });
+
+let searchTimer;
+$('search').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { shown = PAGE_SIZE; renderTimeline(); }, 200); });
+$('f-sector').addEventListener('change', () => { fillPondFilter(); shown = PAGE_SIZE; renderTimeline(); });
+for (const id of ['f-pond', 'f-show', 'f-fw', 'f-sort', 'f-hide-empty']) $(id).addEventListener('change', () => { shown = PAGE_SIZE; renderTimeline(); });
+$('f-clear').addEventListener('click', () => {
+  $('search').value = ''; $('f-sector').value = ''; fillPondFilter(); $('f-pond').value = ''; $('f-show').value = '';
+  $('f-fw').value = ''; $('f-sort').value = 'location'; $('f-hide-empty').checked = true;
+  shown = PAGE_SIZE; renderTimeline();
+});
+
+form.addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (!$('farm').value) { showStatus('Select a farm first.', true); return; }
+  fetchReport(formQuery());
+});
+$('reload').addEventListener('click', () => fetchReport(lastQuery || formQuery()));
+$('farm').addEventListener('change', () => loadPonds());
+$('server').addEventListener('change', async () => { await loadFarms(); await loadPonds(); });
+
+// ---- start -----------------------------------------------------------------------------------
+(async function init() {
+  const params = new URLSearchParams(location.search);
+  $('server').innerHTML = SERVERS.map((s) => '<option value="' + s.key + '">' + esc(s.label) + '</option>').join('');
+  if (SERVERS.some((s) => s.key === params.get('server'))) $('server').value = params.get('server');
+  const yesterday = new Date(Date.now() - 86400000);
+  $('date').value = params.get('date') || (yesterday.getFullYear() + '-' + String(yesterday.getMonth() + 1).padStart(2, '0') + '-' + String(yesterday.getDate()).padStart(2, '0'));
+  await loadFarms(params.get('farmId'));
+  await loadPonds(params.get('pondId'));
+  if (params.get('farmId') && $('farm').value) fetchReport(formQuery());
+})();
+</script>
+</body>
+</html>

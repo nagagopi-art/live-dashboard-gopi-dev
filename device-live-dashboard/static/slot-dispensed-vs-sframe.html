@@ -1,0 +1,1321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slot Feed Differences</title>
+<style>
+:root {
+  color-scheme: light;
+  --surface-1: #fcfcfb; --surface-2: #f4f4f1; --surface-3: #ecebe6; --text-primary: #0b0b0b;
+  --text-secondary: #52514e; --text-muted: #6f6d67; --border: #d6d5cd; --border-strong: #a9a89e;
+  --accent: #1f5fae; --one-sided: #fff4d6; --chip: #e7eefa; --chip-text: #17457f;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --surface-1: #161615; --surface-2: #1f1f1d; --surface-3: #2a2a27; --text-primary: #f3f3f0;
+    --text-secondary: #bdbcb5; --text-muted: #9c9b93; --border: #3a3a36; --border-strong: #5c5b55;
+    --accent: #7fb0ec; --one-sided: #3a3119; --chip: #1f3250; --chip-text: #c6dbf7;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface-1: #161615; --surface-2: #1f1f1d; --surface-3: #2a2a27; --text-primary: #f3f3f0;
+  --text-secondary: #bdbcb5; --text-muted: #9c9b93; --border: #3a3a36; --border-strong: #5c5b55;
+  --accent: #7fb0ec; --one-sided: #3a3119; --chip: #1f3250; --chip-text: #c6dbf7;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--surface-1); color: var(--text-primary);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1400px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 22px; line-height: 1.25; margin: 0 0 4px; }
+h2 { font-size: 15px; margin: 28px 0 10px; }
+.subtitle { color: var(--text-secondary); margin: 0; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; margin: 20px 0; }
+.tile { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+.tile .name { color: var(--text-secondary); font-size: 12px; }
+.tile .value { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.tile .sub { color: var(--text-muted); font-size: 12px; min-height: 17px; }
+.filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+.filters label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--text-secondary); }
+.filters select, .filters input { font: inherit; color: var(--text-primary); background: var(--surface-1);
+  border: 1px solid var(--border-strong); border-radius: 6px; padding: 5px 8px; min-width: 120px; max-width: 100%; }
+.filters input[type="number"] { width: 100px; min-width: 0; }
+button.reset { font: inherit; color: var(--text-primary); background: var(--surface-3);
+  border: 1px solid var(--border-strong); border-radius: 6px; padding: 5px 12px; cursor: pointer; }
+.count { color: var(--text-secondary); margin: 12px 0 0; }
+.scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+.detail-scroll { max-height: 75vh; overflow: auto; }
+table { border-collapse: separate; border-spacing: 0; width: 100%; }
+th, td { padding: 6px 10px; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border);
+  white-space: nowrap; text-align: left; vertical-align: middle; }
+th:last-child, td:last-child { border-right: 0; }
+thead th { position: sticky; top: 0; z-index: 2; background: var(--surface-3); font-size: 12px; font-weight: 600; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.center { text-align: center; font-variant-numeric: tabular-nums; }
+.group { background: var(--surface-2); font-weight: 500; }
+.pond { font-weight: 650; }
+.diff { font-weight: 650; }
+.one-sided { background: var(--one-sided); }
+.missing { color: var(--text-secondary); font-style: italic; }
+.chip { display: inline-block; background: var(--chip); color: var(--chip-text); border-radius: 4px;
+  padding: 1px 7px; font-size: 12px; font-weight: 600; }
+.sort { font: inherit; font-weight: 600; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+.sort:hover { color: var(--accent); }
+.cell-link { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer;
+  text-decoration: underline; font-variant-numeric: tabular-nums; }
+.zero { color: var(--text-muted); }
+.selected { outline: 2px solid var(--accent); outline-offset: -2px; }
+.total td { background: var(--surface-2); font-weight: 650; }
+details.farm { margin-top: 14px; }
+details.farm > summary { cursor: pointer; font-size: 15px; font-weight: 650; padding: 6px 0; }
+details.farm > summary span { color: var(--text-secondary); font-weight: 400; font-size: 13px; }
+.empty { padding: 24px; text-align: center; color: var(--text-secondary); }
+button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 20px 0 0; border-bottom: 1px solid var(--border-strong); }
+.tab { font: inherit; font-weight: 600; color: var(--text-secondary); background: none; border: 1px solid transparent;
+  border-bottom: 0; border-radius: 6px 6px 0 0; padding: 8px 14px; margin-bottom: -1px; cursor: pointer; }
+.tab:hover { color: var(--text-primary); }
+.tab[aria-selected="true"] { color: var(--text-primary); background: var(--surface-1); border-color: var(--border-strong); }
+.tab .badge { display: inline-block; min-width: 22px; margin-left: 6px; padding: 0 6px; border-radius: 10px;
+  background: var(--surface-3); font-size: 12px; font-variant-numeric: tabular-nums; text-align: center; }
+.tab-note { color: var(--text-secondary); margin: 10px 0 0; }
+.load { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin: 16px 0 0; }
+.load label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--text-secondary); }
+.load label.check { flex-direction: row; align-items: center; gap: 6px; font-size: 13px; color: var(--text-primary); padding-bottom: 6px; }
+.load input[type="date"], .load input[type="number"] { font: inherit; color: var(--text-primary); background: var(--surface-1);
+  border: 1px solid var(--border-strong); border-radius: 6px; padding: 5px 8px; }
+.load input[type="number"] { width: 90px; }
+button.primary { font: inherit; font-weight: 600; color: #fff; background: var(--accent); border: 0; border-radius: 6px; padding: 6px 14px; cursor: pointer; }
+.status { margin: 24px 0; padding: 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text-secondary); }
+.status.error { border-color: #c0392b; color: var(--text-primary); }
+.loader { margin: 24px 0; padding: 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); }
+.loader-head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 10px; color: var(--text-secondary); }
+.loader-head strong { color: var(--text-primary); font-size: 20px; font-variant-numeric: tabular-nums; }
+.bar { position: relative; height: 10px; border-radius: 5px; background: var(--surface-3); overflow: hidden; }
+.bar-fill { height: 100%; width: 0; border-radius: 5px; background: var(--accent); transition: width 0.4s ease; }
+.bar::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent); animation: shimmer 1.4s infinite; }
+@keyframes shimmer { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .bar::after { animation: none; } .bar-fill { transition: none; } }
+.loader-time { margin-top: 8px; font-size: 12px; color: var(--text-muted); }
+#report.busy { opacity: 0.45; pointer-events: none; transition: opacity 0.2s; }
+.row-actions { display: flex; gap: 6px; }
+.btn-sm { font: inherit; font-size: 12px; font-weight: 600; color: var(--accent); background: var(--surface-1);
+  border: 1px solid var(--border-strong); border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+.btn-sm:hover { background: var(--surface-3); }
+.overlay { position: fixed; inset: 0; z-index: 20; background: rgba(0, 0, 0, 0.35); }
+.drawer { position: fixed; top: 0; bottom: 0; right: 0; z-index: 21; width: min(1000px, 100vw); display: flex; flex-direction: column;
+  background: var(--surface-1); border-left: 1px solid var(--border-strong); box-shadow: -4px 0 24px rgba(0, 0, 0, 0.25);
+  transform: translateX(100%); transition: transform 0.2s ease; font-size: 13px; }
+.drawer.open { transform: none; }
+.drawer-head { padding: 14px 18px 12px; border-bottom: 1px solid var(--border); }
+.drawer-body { flex: 1; overflow-y: auto; padding: 14px 18px 18px; }
+.drawer-foot { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-top: 1px solid var(--border); background: var(--surface-2); flex-wrap: wrap; }
+.drawer-foot .sframe-note { flex: 1; min-width: 220px; margin: 0; }
+.panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.panel-head h2 { margin: 0; font-size: 17px; }
+.panel-head p { margin: 2px 0 0; color: var(--text-secondary); font-size: 13px; }
+.close { font: inherit; font-size: 20px; line-height: 1; color: var(--text-secondary); background: none; border: 0; cursor: pointer; padding: 2px 6px; }
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.summary .tile { padding: 8px 10px; }
+.summary .tile .value { font-size: 17px; }
+details.more { margin-top: 10px; }
+details.more > summary { cursor: pointer; color: var(--text-secondary); }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 4px 18px; margin: 8px 0 0; }
+.facts div { display: flex; gap: 10px; justify-content: space-between; border-bottom: 1px dashed var(--border); padding: 3px 0; }
+.facts dt { color: var(--text-secondary); white-space: nowrap; }
+.facts dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; }
+.drawer h3 { font-size: 14px; margin: 18px 0 8px; display: flex; align-items: center; gap: 10px; }
+.drawer h3 .count-chip { font-size: 12px; font-weight: 500; color: var(--text-secondary); }
+.sframe-note { color: var(--text-secondary); font-size: 13px; }
+.sframe-note.warn { color: var(--text-primary); border-left: 3px solid #c98a00; padding-left: 8px; }
+.sframe-note.ok { color: var(--text-primary); border-left: 3px solid #2e8b57; padding-left: 8px; }
+.sframe-note.error { color: var(--text-primary); border-left: 3px solid #c0392b; padding-left: 8px; }
+.mini { width: 100%; font-size: 12.5px; }
+.mini td, .mini th { padding: 4px 8px; }
+.payload-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; }
+fieldset.group { margin: 0; padding: 10px 12px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); min-width: 0; }
+fieldset.group legend { padding: 0 6px; font-weight: 600; color: var(--text-secondary); font-size: 12px; text-transform: uppercase; letter-spacing: 0.03em; }
+.field { display: grid; grid-template-columns: 150px 1fr; align-items: center; gap: 8px; margin-top: 6px; }
+.field label { color: var(--text-secondary); font-size: 12px; overflow-wrap: anywhere; }
+.field input { font: inherit; font-size: 13px; color: var(--text-primary); background: var(--surface-1); border: 1px solid var(--border-strong);
+  border-radius: 6px; padding: 4px 7px; width: 100%; min-width: 0; font-variant-numeric: tabular-nums; }
+.field input:disabled { color: var(--text-secondary); background: var(--surface-3); }
+.field.changed input { border-color: #c98a00; box-shadow: 0 0 0 1px #c98a00; }
+.field .sub { grid-column: 2; font-size: 11.5px; color: var(--text-muted); margin-top: -3px; }
+.field.changed .sub.was { color: #c98a00; }
+.field.time { grid-template-columns: 1fr; gap: 3px; margin-top: 8px; }
+.field .ro { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; padding: 2px 0; }
+.field.editable label { color: var(--text-primary); font-weight: 600; }
+.field.editable input { border-color: var(--accent); }
+.field.time .sub { grid-column: 1; margin-top: 0; }
+.fixed-list { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; color: var(--text-secondary); font-size: 12px; }
+.fixed-list b { color: var(--text-primary); font-weight: 500; }
+.check-line { margin-top: 8px; font-size: 12px; color: var(--text-secondary); }
+.feed-input { font: inherit; font-size: 13px; width: 96px; padding: 3px 6px; color: var(--text-primary); background: var(--surface-1);
+  border: 1px solid var(--accent); border-radius: 6px; text-align: right; font-variant-numeric: tabular-nums; }
+.feed-cell { display: flex; gap: 6px; align-items: center; justify-content: flex-end; }
+tr.updated td { background: rgba(46, 139, 87, 0.15); }
+.check-line.warn { color: #c98a00; }
+.packets-screen { display: flex; flex-direction: column; height: 100vh; padding: 16px 16px 12px; gap: 10px; }
+.packets-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.packets-top h1 { margin: 0; }
+.packets-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.packets-body { flex: 1; overflow: auto; border: 1px solid var(--border); border-radius: 8px; min-height: 120px; }
+.packets-body td, .packets-body th { font-size: 12.5px; padding: 4px 8px; }
+.packets-body td:first-child, .packets-body th:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface-1);
+  border-right: 1px solid var(--border-strong); }
+.packets-body thead th:first-child { z-index: 3; background: var(--surface-3); }
+tr.buffer td { color: var(--text-muted); }
+tr.frame-s td, tr.frame-s td:first-child { background: var(--chip); }
+.packets-meta { color: var(--text-secondary); font-size: 13px; }
+a.btn-sm { text-decoration: none; display: inline-block; }
+@media (prefers-reduced-motion: reduce) { .drawer { transition: none; } }
+html { scrollbar-gutter: stable; }
+body.no-scroll { overflow: hidden; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Slot dispensed feed: calculated vs S frame</h1>
+  <p id="subtitle" class="subtitle"></p>
+  <form id="load-form" class="load" aria-label="Report date">
+    <label>Date <input name="date" type="date" required value=""></label>
+    <label class="check"><input name="excludeRunning" type="checkbox" checked> Leave out slots still running</label>
+    <button class="primary" type="submit">Load</button>
+    <button id="reload" class="reset" type="button" disabled>Reload</button>
+  </form>
+  <div id="status" class="status" role="status" hidden></div>
+  <div id="loader" class="loader" hidden>
+    <div class="loader-head"><span id="loader-step">Starting</span><strong id="loader-pct">0%</strong></div>
+    <div class="bar" id="loader-bar" role="progressbar" aria-label="Loading report" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="loader-fill" class="bar-fill"></div></div>
+    <div id="loader-time" class="loader-time"></div>
+  </div>
+
+  <div id="report" hidden>
+    <div id="tabs" class="tabs" role="tablist" aria-label="Report sections"></div>
+    <p id="tab-note" class="tab-note"></p>
+
+    <section id="tiles" class="tiles" aria-label="Totals for the current tab and filters"></section>
+
+    <section class="filters" aria-label="Filters">
+      <label>Farm <select id="f-farm"></select></label>
+      <label>Pond <select id="f-pond"></select></label>
+      <label>Date <select id="f-date"></select></label>
+      <label>Reason
+        <select id="f-reason">
+          <option value="">All reasons</option>
+          <option value="A">Issue A</option>
+          <option value="B">Issue B</option>
+          <option value="C">Issue C</option>
+          <option value="D">Issue D</option>
+          <option value="none">No reason</option>
+        </select>
+      </label>
+      <label>Data
+        <select id="f-source">
+          <option value="">All slots</option>
+          <option value="both">Both sources</option>
+          <option value="noS">No S frame</option>
+          <option value="noP">No packets</option>
+        </select>
+      </label>
+      <label>Min difference (kg) <input id="f-min" type="number" min="0" step="0.5" inputmode="decimal"></label>
+      <label>Search <input id="f-search" type="search" placeholder="Pond, feeder or slot ID"></label>
+      <button id="f-reset" class="reset" type="button">Reset</button>
+    </section>
+    <p id="count" class="count" aria-live="polite"></p>
+
+    <h2>Slots by farm and date</h2>
+    <div class="scroll"><table><thead id="matrix-head"></thead><tbody id="matrix-body"></tbody></table></div>
+
+    <h2>Slot details</h2>
+    <div id="detail"></div>
+  </div>
+</main>
+
+<div id="overlay" class="overlay" hidden></div>
+<aside id="drawer" class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" hidden>
+  <div class="drawer-head panel-head">
+    <div><h2 id="drawer-title">Slot</h2><p id="drawer-sub"></p></div>
+    <button class="close" type="button" data-close aria-label="Close">×</button>
+  </div>
+  <div class="drawer-body">
+    <div id="drawer-summary" class="summary"></div>
+    <details class="more"><summary>Slot details</summary><dl id="drawer-facts" class="facts"></dl></details>
+
+    <h3>Stored S frames <span id="sframe-existing-count" class="count-chip"></span></h3>
+    <p id="feed-update-hint" class="sframe-note" hidden></p>
+    <div id="sframe-existing"></div>
+
+    <div id="payload-section">
+    <h3>S frame payload <span id="sframe-changed" class="count-chip"></span></h3>
+    <form id="sframe-form" autocomplete="off" novalidate>
+      <div id="sframe-groups" class="payload-grid"></div>
+      <div id="sframe-check" class="check-line"></div>
+      <details class="more"><summary>Fixed fields (not editable)</summary><div id="sframe-fixed" class="fixed-list"></div></details>
+    </form>
+    </div>
+  </div>
+  <div class="drawer-foot">
+    <p id="sframe-status" class="sframe-note" aria-live="polite"></p>
+    <button id="sframe-reset" class="reset" type="button" hidden>Reset</button>
+    <button id="sframe-insert" class="primary" type="button" hidden disabled>Insert S frame</button>
+    <button id="sframe-reload" class="reset" type="button" hidden>Reload report</button>
+  </div>
+</aside>
+
+<section id="packets-screen" class="packets-screen" hidden>
+  <div class="packets-top">
+    <div>
+      <h1 id="packets-title">Packets</h1>
+      <p id="packets-sub" class="subtitle"></p>
+    </div>
+    <div class="packets-tools">
+      <button id="packets-back" class="reset" type="button">← Back to report</button>
+      <button id="packets-excel" class="primary" type="button" disabled>Download Excel</button>
+      <button id="packets-reload" class="reset" type="button">Reload</button>
+    </div>
+  </div>
+  <div id="packets-meta" class="packets-meta" aria-live="polite"></div>
+  <div id="packets-body" class="packets-body"></div>
+</section>
+<script>
+// Loads one day for every Omarsa farm from the Omarsa server's API below. Rows arrive with the tab they
+// belong on (main = S frame missing or Issue D, abc = Issue A/B/C, other = the rest).
+const API_BASE = 'https://api-omarsa.nextvue.io/api';
+const API_URL = API_BASE + '/stats/slot-dispensed-vs-sframe';
+// Raw feeder packets from Elasticsearch (api/historic.js getPackets).
+const PACKETS_URL = API_BASE + '/historic/getPackets';
+const PACKETS_INDEX = 'iot-feeder';
+const PACKET_BUFFER_MS = 60 * 60 * 1000;
+// Tabs whose rows get the Packets and Action buttons.
+const ACTION_TABS = ['main', 'other'];
+// Builds (GET) and inserts (POST) a server S frame for a slot that has packets but no S frame.
+const S_FRAME_URL = API_URL + '/s-frame';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const kg = (v) => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const signedKg = (v) => (v > 0 ? '+' : v < 0 ? '-' : '') + kg(Math.abs(v));
+const natural = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' });
+const reasonText = (r) => (r.issues.length ? 'Issue ' + r.issues.join(', ') : '');
+const fmt = (n) => n.toLocaleString('en-US');
+
+const TAB_NOTES = {
+  main: 'Slots with no S frame, and slots whose S frame came early during a feeder status change (Issue D). Packets cannot explain these.',
+  abc: 'Slots where the packets missed a feed dispense the S frame counted (Issues A, B and C).',
+  other: 'Slots with no packets, and slots where no Issue was found.',
+};
+
+const TILES = {
+  main: [
+    ['No S frame', (rows) => rows.filter((r) => r.sFrame == null).length],
+    ['Issue D', (rows) => rows.filter((r) => r.issues.includes('D')).length],
+  ],
+  abc: [
+    ['Issue A', (rows) => rows.filter((r) => r.issues.includes('A')).length],
+    ['Issue B', (rows) => rows.filter((r) => r.issues.includes('B')).length],
+    ['Issue C', (rows) => rows.filter((r) => r.issues.includes('C')).length],
+  ],
+  other: [
+    ['No packets', (rows) => rows.filter((r) => r.calc == null).length],
+    ['No reason', (rows) => rows.filter((r) => r.calc != null && !r.issues.length).length],
+  ],
+};
+
+const COLUMNS = [
+  { key: 'pond', label: 'Pond Name', value: (r) => r.pond, text: true },
+  { key: 'date', label: 'Date', value: (r) => r.date, text: true },
+  { key: 'feeder', label: 'Feeder Name', value: (r) => r.feeder, text: true },
+  { key: 'fw', label: 'FW Version', value: (r) => r.fw },
+  { key: 'slot', label: 'Slot ID', value: (r) => r.slot },
+  { key: 'start', label: 'Slot Start Time', value: (r) => r.startMs },
+  { key: 'end', label: 'Slot End Time', value: (r) => r.endMs },
+  { key: 'calc', label: 'Calculated Feed (kg)', value: (r) => r.calc, num: true },
+  { key: 'sFrame', label: 'S Frame Feed (kg)', value: (r) => r.sFrame, num: true },
+  { key: 'arrival', label: 'S Frame Arrival Time', value: (r) => r.arrivalMs },
+  { key: 'diff', label: 'Difference (kg)', value: (r) => r.diff, num: true },
+  { key: 'reason', label: 'Reason', value: (r) => reasonText(r) || null, text: true },
+];
+
+// The report on screen. Filters, tab and sort survive a reload of the data.
+let D = null;
+let tabs = [];
+let showRunning = false;
+const filters = { farm: '', pond: '', date: '', reason: '', source: '', search: '', min: '' };
+let sort = null;
+let tab = location.hash.slice(1) || 'main';
+const closedFarms = new Set();
+
+
+function matches(r, opts) {
+  opts = opts || {};
+  if (!opts.anyTab && r.tab !== tab) return false;
+  if (!opts.anyFarmDate && filters.farm && r.farm !== filters.farm) return false;
+  if (!opts.anyFarmDate && filters.date && r.date !== filters.date) return false;
+  if (filters.pond && r.pond !== filters.pond) return false;
+  if (filters.reason === 'none' && r.issues.length) return false;
+  if (filters.reason && filters.reason !== 'none' && !r.issues.includes(filters.reason)) return false;
+  if (filters.source === 'both' && (r.calc == null || r.sFrame == null)) return false;
+  if (filters.source === 'noS' && r.sFrame != null) return false;
+  if (filters.source === 'noP' && r.calc != null) return false;
+  if (filters.min !== '' && Math.abs(r.diff) < Number(filters.min)) return false;
+  if (filters.search) {
+    const haystack = (r.pond + ' ' + r.feeder + ' ' + r.slot).toLowerCase();
+    if (!haystack.includes(filters.search.toLowerCase())) return false;
+  }
+  return true;
+}
+
+const slotsWithData = (farm, date) => D.slotsWithData
+  .filter((s) => (!farm || s.farm === farm) && (!date || s.date === date))
+  .reduce((sum, s) => sum + s.count, 0);
+const runningLeftOut = (farm, date) => (D.farmDays || [])
+  .filter((s) => (!farm || s.farm === farm) && (!date || s.date === date))
+  .reduce((sum, s) => sum + (s.runningWithData || 0), 0);
+const onlyFarmDateFilters = () => !filters.pond && !filters.reason && !filters.source && !filters.search && filters.min === '';
+const net = (rows) => rows.reduce((sum, r) => sum + r.diff, 0);
+
+function renderTabs() {
+  $('tabs').innerHTML = tabs.map((t) => {
+    const n = D.rows.filter((r) => r.tab === t.key && matches(r, { anyTab: true })).length;
+    const selected = t.key === tab;
+    return '<button class="tab" role="tab" id="tab-' + t.key + '" data-tab="' + t.key + '" aria-selected="' + selected + '" tabindex="' + (selected ? 0 : -1)
+      + '">' + esc(t.label) + '<span class="badge">' + fmt(n) + '</span></button>';
+  }).join('');
+  $('tab-note').textContent = TAB_NOTES[tab] || '';
+}
+
+function renderTiles(rows) {
+  const tile = (name, value, sub) => '<div class="tile"><div class="name">' + esc(name) + '</div><div class="value">' + esc(value)
+    + '</div><div class="sub">' + esc(sub || '') + '</div></div>';
+  let flaggedSub = '';
+  if (onlyFarmDateFilters()) {
+    const total = slotsWithData(filters.farm, filters.date);
+    flaggedSub = 'of ' + fmt(total) + ' with data' + (total ? ' (' + (rows.length / total * 100).toFixed(1) + '%)' : '');
+  }
+  $('tiles').innerHTML = tile('Slots in this tab', fmt(rows.length), flaggedSub)
+    + (TILES[tab] || []).map(([name, count]) => tile(name, fmt(count(rows)), 'slots')).join('')
+    + tile('Net difference (kg)', signedKg(net(rows)), 'Calculated minus S frame')
+    + (showRunning ? tile('Still running', fmt(runningLeftOut(filters.farm, filters.date)), 'slots with data left out') : '');
+}
+
+function matrixRow(farm, rows, isTotal) {
+  const selectedFarm = farm && filters.farm === farm;
+  const cells = D.dates.map((d) => {
+    const n = rows.filter((r) => r.date === d.iso).length;
+    const selected = (isTotal ? !filters.farm : selectedFarm) && filters.date === d.iso ? ' selected' : '';
+    if (!n) return '<td class="center zero' + selected + '">0</td>';
+    return '<td class="center' + selected + '"><button class="cell-link" data-farm="' + esc(farm || '') + '" data-date="' + d.iso + '" aria-label="Show '
+      + esc((farm || 'all farms') + ', ' + d.label) + '">' + fmt(n) + '</button></td>';
+  }).join('');
+  const withData = slotsWithData(farm, '');
+  return '<tr' + (isTotal ? ' class="total"' : '') + '><th scope="row">' + esc(farm || 'Total') + '</th>' + cells
+    + '<td class="center">' + fmt(rows.length) + '</td>'
+    + '<td class="center">' + fmt(withData) + '</td>'
+    + '<td class="center">' + (withData ? (rows.length / withData * 100).toFixed(1) : '0.0') + '%</td>'
+    + '<td class="center">' + fmt(rows.filter((r) => r.sFrame == null).length) + '</td>'
+    + '<td class="center">' + fmt(rows.filter((r) => r.calc == null).length) + '</td>'
+    + (showRunning ? '<td class="center">' + fmt(runningLeftOut(farm, '')) + '</td>' : '')
+    + '<td class="num">' + signedKg(net(rows)) + '</td></tr>';
+}
+
+function renderMatrix() {
+  const rows = D.rows.filter((r) => matches(r, { anyFarmDate: true }));
+  $('matrix-head').innerHTML = '<tr><th scope="col">Farm</th>' + D.dates.map((d) => '<th scope="col" class="center">' + esc(d.short) + '</th>').join('')
+    + '<th scope="col" class="center">Slots Flagged</th><th scope="col" class="center">Slots With Data</th><th scope="col" class="center">% Flagged</th>'
+    + '<th scope="col" class="center">No S frame</th><th scope="col" class="center">No packets</th>'
+    + (showRunning ? '<th scope="col" class="center">Still running (left out)</th>' : '')
+    + '<th scope="col" class="num">Net Difference (kg)</th></tr>';
+  $('matrix-body').innerHTML = D.farms.map((f) => matrixRow(f, rows.filter((r) => r.farm === f), false)).join('') + matrixRow('', rows, true);
+}
+
+function sortedRows(rows) {
+  if (!sort) return rows;
+  const column = COLUMNS.find((c) => c.key === sort.key);
+  const direction = sort.dir === 'asc' ? 1 : -1;
+  return [...rows].sort((a, b) => {
+    const x = column.value(a), y = column.value(b);
+    if (x == null && y == null) return 0;
+    if (x == null) return 1;
+    if (y == null) return -1;
+    return direction * (column.text ? natural(x, y) : x - y);
+  });
+}
+
+// Row spans for the merged Pond, Date and Feeder cells, only while rows are in their grouped order.
+function spansFor(rows) {
+  const keys = [(r) => r.pond, (r) => r.pond + '|' + r.date, (r) => r.pond + '|' + r.date + '|' + r.feederId];
+  return keys.map((key) => {
+    const spans = new Array(rows.length).fill(0);
+    let begin = 0;
+    for (let i = 1; i <= rows.length; i++) {
+      if (i === rows.length || key(rows[i]) !== key(rows[begin])) { spans[begin] = i - begin; begin = i; }
+    }
+    return spans;
+  });
+}
+
+function rowHtml(r, spans, index) {
+  const oneSided = r.calc == null || r.sFrame == null ? ' one-sided' : '';
+  const grouped = (span, html, cls) => {
+    if (!spans) return '<td class="group ' + cls + '">' + html + '</td>';
+    if (!span[index]) return '';
+    return '<td class="group ' + cls + '" rowspan="' + span[index] + '">' + html + '</td>';
+  };
+  const feed = (v, missing) => (v == null ? '<td class="num missing' + oneSided + '">' + missing + '</td>' : '<td class="num' + oneSided + '">' + kg(v) + '</td>');
+  return '<tr>'
+    + grouped(spans && spans[0], esc(r.pond), 'pond')
+    + grouped(spans && spans[1], esc(r.dateLabel), '')
+    + grouped(spans && spans[2], esc(r.feeder), '')
+    + '<td class="' + oneSided + '">' + (r.fw == null ? '-' : esc(r.fw)) + '</td>'
+    + '<td class="' + oneSided + '">' + r.slot + '</td>'
+    + '<td class="' + oneSided + '">' + esc(r.start) + '</td>'
+    + '<td class="' + oneSided + '">' + esc(r.end) + '</td>'
+    + feed(r.calc, 'No packets')
+    + feed(r.sFrame, 'No S frame')
+    + '<td class="' + oneSided + '">' + esc(r.arrival) + '</td>'
+    + '<td class="num diff' + oneSided + '">' + signedKg(r.diff) + '</td>'
+    + '<td>' + (r.issues.length ? '<span class="chip">' + esc(reasonText(r)) + '</span>' : '') + '</td>'
+    + (ACTION_TABS.includes(tab)
+      ? '<td><div class="row-actions"><a class="btn-sm packets-link" href="' + esc(packetsLink(r)) + '">Packets</a>'
+        + '<button class="btn-sm" type="button" data-action="' + r.idx + '">Action</button></div></td>'
+      : '')
+    + '</tr>';
+}
+
+function headerHtml() {
+  return '<tr>' + COLUMNS.map((c) => {
+    const active = sort && sort.key === c.key;
+    const aria = active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none';
+    const mark = active ? (sort.dir === 'asc' ? ' ▲' : ' ▼') : '';
+    return '<th scope="col" aria-sort="' + aria + '"' + (c.num ? ' class="num"' : '') + '><button class="sort" data-sort="' + c.key + '">' + esc(c.label) + mark + '</button></th>';
+  }).join('') + (ACTION_TABS.includes(tab) ? '<th scope="col">Actions</th>' : '') + '</tr>';
+}
+
+function renderDetail(rows) {
+  const farms = D.farms.filter((f) => rows.some((r) => r.farm === f));
+  if (!farms.length) {
+    $('detail').innerHTML = '<div class="empty">No slots in this tab match these filters.</div>';
+    return;
+  }
+  const header = headerHtml();
+  $('detail').innerHTML = farms.map((farm) => {
+    const farmRows = sortedRows(rows.filter((r) => r.farm === farm));
+    const spans = sort ? null : spansFor(farmRows);
+    const body = farmRows.map((r, i) => rowHtml(r, spans, i)).join('');
+    return '<details class="farm" data-farm="' + esc(farm) + '"' + (closedFarms.has(farm) ? '' : ' open') + '><summary>' + esc(farm)
+      + ' <span>' + fmt(farmRows.length) + ' slots</span></summary>'
+      + '<div class="scroll detail-scroll"><table><thead>' + header + '</thead><tbody>' + body + '</tbody></table></div></details>';
+  }).join('');
+}
+
+function renderPondOptions() {
+  const ponds = [...new Set(D.rows.filter((r) => !filters.farm || r.farm === filters.farm).map((r) => r.pond))].sort(natural);
+  if (!ponds.includes(filters.pond)) filters.pond = '';
+  $('f-pond').innerHTML = '<option value="">All ponds</option>' + ponds.map((p) => '<option value="' + esc(p) + '">' + esc(p) + '</option>').join('');
+  $('f-pond').value = filters.pond;
+}
+
+function render() {
+  const rows = D.rows.filter((r) => matches(r));
+  const inTab = D.rows.filter((r) => r.tab === tab).length;
+  renderTabs();
+  renderTiles(rows);
+  renderMatrix();
+  renderDetail(rows);
+  $('count').textContent = 'Showing ' + fmt(rows.length) + ' of ' + fmt(inTab) + ' slots in this tab (' + fmt(D.rows.length) + ' flagged in all tabs).';
+}
+
+function syncControls() {
+  $('f-farm').value = filters.farm;
+  $('f-date').value = filters.date;
+  $('f-reason').value = filters.reason;
+  $('f-source').value = filters.source;
+  $('f-search').value = filters.search;
+  $('f-min').value = filters.min;
+  renderPondOptions();
+}
+
+function selectTab(key, focus) {
+  tab = key;
+  sort = null;
+  history.replaceState(null, '', location.pathname + location.search + '#' + key);
+  render();
+  if (focus) $('tab-' + key).focus();
+}
+
+[['f-farm', 'farm'], ['f-pond', 'pond'], ['f-date', 'date'], ['f-reason', 'reason'], ['f-source', 'source']].forEach(([id, key]) => {
+  $(id).addEventListener('change', (event) => {
+    filters[key] = event.target.value;
+    if (key === 'farm') renderPondOptions();
+    render();
+  });
+});
+let typingTimer;
+[['f-search', 'search'], ['f-min', 'min']].forEach(([id, key]) => {
+  $(id).addEventListener('input', (event) => {
+    clearTimeout(typingTimer);
+    filters[key] = event.target.value.trim();
+    typingTimer = setTimeout(render, 200);
+  });
+});
+$('f-reset').addEventListener('click', () => {
+  Object.keys(filters).forEach((key) => { filters[key] = ''; });
+  sort = null;
+  syncControls();
+  render();
+});
+$('tabs').addEventListener('click', (event) => {
+  const button = event.target.closest('.tab');
+  if (button) selectTab(button.dataset.tab, false);
+});
+$('tabs').addEventListener('keydown', (event) => {
+  if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+  const index = tabs.findIndex((t) => t.key === tab);
+  const next = tabs[(index + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+  selectTab(next.key, true);
+});
+$('matrix-body').addEventListener('click', (event) => {
+  const button = event.target.closest('.cell-link');
+  if (!button) return;
+  filters.farm = button.dataset.farm;
+  filters.date = button.dataset.date;
+  syncControls();
+  render();
+});
+$('detail').addEventListener('click', (event) => {
+  // Packets opens as a new screen in this tab; a modified click still opens a new tab as usual.
+  const packetsAnchor = event.target.closest('a.packets-link');
+  if (packetsAnchor) {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) return;
+    event.preventDefault();
+    history.replaceState({ ...(history.state || {}), scrollY: window.scrollY }, '');
+    history.pushState({ fromReport: true }, '', packetsAnchor.getAttribute('href'));
+    route();
+    return;
+  }
+  const actionButton = event.target.closest('[data-action]');
+  if (actionButton) return openDrawer(D.rows[Number(actionButton.dataset.action)], actionButton);
+  const button = event.target.closest('.sort');
+  if (!button) return;
+  const key = button.dataset.sort;
+  if (!sort || sort.key !== key) sort = { key, dir: 'asc' };
+  else if (sort.dir === 'asc') sort = { key, dir: 'desc' };
+  else sort = null;
+  render();
+});
+$('detail').addEventListener('toggle', (event) => {
+  const farm = event.target.dataset && event.target.dataset.farm;
+  if (!farm) return;
+  if (event.target.open) closedFarms.delete(farm); else closedFarms.add(farm);
+}, true);
+
+
+// Puts newly fetched data on screen, keeping filters that still apply to it.
+function show(data) {
+  D = data;
+  D.rows.forEach((r, i) => { r.idx = i; });
+  tabs = D.tabs;
+  if (!tabs.some((t) => t.key === tab)) tab = tabs[0].key;
+  showRunning = (D.farmDays || []).some((f) => f.runningWithData != null);
+  $('subtitle').textContent = D.rangeLabel + '  |  Slots differing by more than ' + D.threshold + ' kg  |  Feed in kg  |  Times in ' + D.timezones.join(', ')
+    + '  |  Fetched ' + new Date(D.generatedAt).toLocaleString();
+  $('f-farm').innerHTML = '<option value="">All farms</option>' + D.farms.map((f) => '<option value="' + esc(f) + '">' + esc(f) + '</option>').join('');
+  $('f-date').innerHTML = '<option value="">All dates</option>' + D.dates.map((d) => '<option value="' + d.iso + '">' + esc(d.label) + '</option>').join('');
+  if (!D.farms.includes(filters.farm)) filters.farm = '';
+  if (!D.dates.some((d) => d.iso === filters.date)) filters.date = '';
+  $('report').hidden = false;
+  syncControls();
+  render();
+}
+
+// ---- Slot panels ----
+
+// Times in the slot's farm timezone.
+function farmTime(ms, tz, withDate) {
+  if (ms == null) return '-';
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: tz, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+    ...(withDate ? { day: '2-digit', month: 'short' } : {}),
+  }).format(new Date(ms));
+}
+
+// The slot's window: first and last packet when it has packets, else its scheduled times.
+function slotWindow(r) {
+  const start = r.startMs != null ? r.startMs : r.scheduledStartMs;
+  const end = r.endMs != null ? r.endMs : r.scheduledEndMs;
+  return start != null && end != null ? { start, end, fromPackets: r.startMs != null } : null;
+}
+
+let drawerReturnFocus = null;
+
+function openDrawer(r, opener) {
+  drawerReturnFocus = opener || null;
+  $('drawer-title').textContent = r.pond + ' · ' + r.feeder + ' · Slot ' + r.slot;
+  $('drawer-sub').textContent = r.farm + ' · ' + r.dateLabel + ' · ' + r.tz;
+  const tile = (name, value, sub) => '<div class="tile"><div class="name">' + esc(name) + '</div><div class="value">' + esc(value) + '</div>'
+    + (sub ? '<div class="sub">' + esc(sub) + '</div>' : '') + '</div>';
+  $('drawer-summary').innerHTML = tile('Calculated feed', r.calc == null ? 'No packets' : kg(r.calc) + ' kg', r.start + ' – ' + r.end.slice(-8))
+    + tile('S frame feed', r.sFrame == null ? 'No S frame' : kg(r.sFrame) + ' kg', r.sFrame == null ? '' : 'arrived ' + r.arrival)
+    + tile('Difference', signedKg(r.diff) + ' kg', 'calculated minus S frame')
+    + tile('Reason', reasonText(r) || '—', 'FW ' + (r.fw == null ? '-' : r.fw));
+  const facts = [
+    ['Farm', r.farm], ['Pond', r.pond], ['Feeder', r.feeder], ['Feeder location ID', r.feederId],
+    ['Slot ID', r.slot], ['Date', r.dateLabel], ['FW version', r.fw == null ? '-' : r.fw], ['Timezone', r.tz],
+    ['Scheduled', farmTime(r.scheduledStartMs, r.tz, true) + ' – ' + farmTime(r.scheduledEndMs, r.tz)],
+    ['Packets', r.start + ' – ' + r.end], ['S frame arrival', r.arrival],
+  ];
+  $('drawer-facts').innerHTML = facts.map(([k, v]) => '<div><dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd></div>').join('');
+  $('overlay').hidden = false;
+  document.body.classList.add('no-scroll');
+  $('drawer').hidden = false;
+  $('drawer').querySelector('.drawer-body').scrollTop = 0;
+  requestAnimationFrame(() => $('drawer').classList.add('open'));
+  $('drawer').querySelector('[data-close]').focus();
+  loadSFrame(r);
+}
+
+// ---- Server S frame ----
+// The payload form. Fields are grouped; times are edited in farm time and sent as epoch seconds.
+const PAYLOAD_GROUPS = [
+  { title: 'Feed (kg)', fields: ['slot_dispensed_feed', 'tdf_start_feed', 'tdf_end_feed', 'today_dispensed_feed', 'today_expected_feed', 'feed_dispensed'] },
+  { title: 'Times (farm time)', fields: ['slot_start_time', 'slot_end_time', 'epoch'] },
+  { title: 'Device and flags', fields: ['device_id', 'device_type', 'rssi', 'fdc_fw_version', 'schedule_id', 'frame_rsn', 'is_reboot', 'is_history'] },
+];
+const TIME_FIELDS = ['slot_start_time', 'slot_end_time', 'epoch'];
+const TEXT_FIELDS = ['device_id', 'device_type'];
+const INT_FIELDS = ['feed_dispensed', 'rssi', 'fdc_fw_version', 'schedule_id', 'frame_rsn', 'is_reboot', 'is_history'];
+let sFrameRequest = 0;
+let sFrameRow = null;
+let sFrameBuilt = null;
+let sFrameEditable = [];
+let sFrameCanInsert = false;
+// The page always offers the slot feed for editing. An older API on the server sends no editable
+// list and ignores edits on insert, so an edited feed can only be inserted once the latest API is
+// deployed (apiTakesEdits).
+const PAGE_EDITABLE = ['slot_dispensed_feed'];
+let apiTakesEdits = false;
+
+// Wall-clock parts of an instant in a timezone, and the reverse, for datetime-local inputs.
+function zonedParts(ms, tz) {
+  const parts = {};
+  new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    .formatToParts(new Date(ms)).forEach((x) => { parts[x.type] = x.value; });
+  return parts;
+}
+function toZonedInput(epochSeconds, tz) {
+  if (!(epochSeconds > 0)) return '';
+  const x = zonedParts(epochSeconds * 1000, tz);
+  return x.year + '-' + x.month + '-' + x.day + 'T' + x.hour + ':' + x.minute + ':' + x.second;
+}
+function fromZonedInput(value, tz) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(value || '');
+  if (!m) return null;
+  const wall = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0));
+  const offsetAt = (ms) => { const x = zonedParts(ms, tz); return Date.UTC(+x.year, +x.month - 1, +x.day, +x.hour, +x.minute, +x.second) - ms; };
+  let utc = wall - offsetAt(wall);
+  utc = wall - offsetAt(utc);
+  return Math.round(utc / 1000);
+}
+
+function sFrameNote(text, kind) {
+  $('sframe-status').textContent = text;
+  $('sframe-status').className = 'sframe-note' + (kind ? ' ' + kind : '');
+}
+
+// On Other differences and Issue D rows each stored S frame gets an input to set its
+// slot_dispensed_feed (POST .../s-frame-feed); the server updates its timewise agg sync row too.
+const FEED_UPDATE_URL = API_URL + '/s-frame-feed';
+let updatedFrameId = null;
+
+function renderExisting(existing, tz, editable) {
+  $('sframe-existing-count').textContent = existing ? '(' + existing.length + ')' : '';
+  if (!existing) { $('sframe-existing').innerHTML = ''; return; }
+  if (!existing.length) { $('sframe-existing').innerHTML = '<p class="sframe-note">None in this slot\'s feed day.</p>'; return; }
+  $('sframe-existing').innerHTML = '<div class="scroll"><table class="mini"><thead><tr><th>Received</th><th class="num">Slot feed (kg)</th><th>Start – end</th><th class="num">TDF start – end</th><th>Device</th><th>Updated by</th>'
+    + (editable ? '<th class="num">New slot feed (kg)</th>' : '') + '</tr></thead><tbody>'
+    + existing.map((f) => '<tr' + (String(f.id) === updatedFrameId ? ' class="updated"' : '') + '><td>' + esc(farmTime(Number(f.epoch) * 1000, tz, true)) + '</td>'
+      + '<td class="num">' + (f.slot_dispensed_feed == null ? '' : kg(Number(f.slot_dispensed_feed))) + '</td>'
+      + '<td>' + esc(farmTime(Number(f.slot_start_time) * 1000, tz) + ' – ' + farmTime(Number(f.slot_end_time) * 1000, tz)) + '</td>'
+      + '<td class="num">' + (f.tdf_start_feed == null ? '' : kg(Number(f.tdf_start_feed))) + ' – ' + (f.tdf_end_feed == null ? '' : kg(Number(f.tdf_end_feed))) + '</td>'
+      + '<td>' + esc(f.device_id) + '</td><td>' + esc(f.updated_by || 'feeder') + '</td>'
+      + (editable ? '<td><div class="feed-cell"><input class="feed-input" type="number" step="0.01" min="0" data-feed-input="' + esc(f.id) + '" value="' + esc(f.slot_dispensed_feed == null ? '' : Number(f.slot_dispensed_feed)) + '" aria-label="New slot feed for S frame ' + esc(f.id) + '">'
+        + (sFrameRow && sFrameRow.calc != null ? '<button class="btn-sm" type="button" data-use-calc="' + esc(f.id) + '" title="Use the calculated feed">Use calculated</button>' : '')
+        + '<button class="btn-sm" type="button" data-update-frame="' + esc(f.id) + '">Update</button></div></td>' : '')
+      + '</tr>').join('')
+    + '</tbody></table></div>';
+}
+
+$('sframe-existing').addEventListener('click', async (event) => {
+  const r = sFrameRow;
+  if (!r) return;
+  const useCalc = event.target.closest('[data-use-calc]');
+  if (useCalc) {
+    const input = $('sframe-existing').querySelector('[data-feed-input="' + useCalc.dataset.useCalc + '"]');
+    if (input && r.calc != null) { input.value = r.calc; input.focus(); }
+    return;
+  }
+  const button = event.target.closest('[data-update-frame]');
+  if (!button) return;
+  const frameId = button.dataset.updateFrame;
+  const input = $('sframe-existing').querySelector('[data-feed-input="' + frameId + '"]');
+  const value = input ? input.value.trim() : '';
+  if (value === '' || !Number.isFinite(Number(value)) || Number(value) < 0) {
+    sFrameNote('Enter a slot feed of 0 kg or more.', 'error');
+    if (input) input.focus();
+    return;
+  }
+  if (!window.confirm('Set slot_dispensed_feed to ' + kg(Number(value)) + ' kg on S frame ' + frameId + ' (slot ' + r.slot + ', ' + r.pond + ' ' + r.feeder + ')?')) return;
+  button.disabled = true;
+  sFrameNote('Updating…');
+  try {
+    const response = await fetch(FEED_UPDATE_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ slotId: r.slot, feederLocationId: r.feederId, frameId, slotDispensedFeed: Number(value) }),
+    });
+    const body = await response.json().catch(() => null);
+    if (!response.ok) throw new Error((body && body.error) || 'HTTP ' + response.status);
+    updatedFrameId = frameId;
+    await loadSFrame(r, true);
+    sFrameNote('Updated S frame ' + frameId + ' from ' + kg(Number(body.previousFeed)) + ' to ' + kg(Number(value)) + ' kg. Reload the report to see this slot\'s new numbers.', 'ok');
+    $('sframe-reload').hidden = false;
+  } catch (error) {
+    button.disabled = false;
+    sFrameNote('Could not update the S frame: ' + error.message, 'error');
+  }
+});
+
+function fieldValue(key, payload, tz) {
+  const v = payload[key];
+  if (TIME_FIELDS.includes(key)) return toZonedInput(v, tz);
+  return v == null ? '' : String(v);
+}
+
+function renderPayload(payload, tz, editable, canEdit) {
+  sFrameBuilt = payload;
+  sFrameEditable = PAGE_EDITABLE;
+  if (!payload) {
+    $('sframe-groups').innerHTML = '<p class="sframe-note">No payload: the slot has no feed dispense packets to build one from.</p>';
+    $('sframe-fixed').innerHTML = '';
+    $('sframe-check').textContent = '';
+    $('sframe-changed').textContent = '';
+    return;
+  }
+  const grouped = PAYLOAD_GROUPS.flatMap((g) => g.fields);
+  $('sframe-groups').innerHTML = PAYLOAD_GROUPS.map((g) => '<fieldset class="group"><legend>' + esc(g.title) + '</legend>'
+    + g.fields.filter((key) => key in payload).map((key) => {
+      const isTime = TIME_FIELDS.includes(key);
+      const type = isTime ? 'datetime-local' : TEXT_FIELDS.includes(key) ? 'text' : 'number';
+      const step = isTime ? ' step="1"' : INT_FIELDS.includes(key) ? ' step="1"' : ' step="0.01"';
+      // Only the server's editable fields get an input; the rest are shown as plain values.
+      if (!canEdit || !sFrameEditable.includes(key)) {
+        const text = isTime ? farmTime(payload[key] * 1000, tz, true) : payload[key] == null ? 'null' : String(payload[key]);
+        return '<div class="field' + (isTime ? ' time' : '') + '" data-field="' + key + '"><label>' + esc(key) + '</label>'
+          + '<div class="ro" data-ro="' + key + '">' + esc(text) + '</div>'
+          + (isTime ? '<div class="sub">epoch ' + esc(payload[key]) + '</div>' : '') + '</div>';
+      }
+      const sub = isTime ? '<div class="sub" data-sub="' + key + '">epoch ' + esc(payload[key]) + '</div>' : '<div class="sub was" data-sub="' + key + '"></div>';
+      return '<div class="field editable' + (isTime ? ' time' : '') + '" data-field="' + key + '"><label for="pf-' + key + '">' + esc(key) + '</label>'
+        + '<input id="pf-' + key + '" name="' + key + '" type="' + type + '"' + (type === 'text' ? '' : step) + ' value="' + esc(fieldValue(key, payload, tz)) + '">' + sub + '</div>';
+    }).join('') + '</fieldset>').join('');
+  $('sframe-fixed').innerHTML = Object.keys(payload).filter((key) => !grouped.includes(key))
+    .map((key) => '<span>' + esc(key) + ' <b>' + esc(payload[key] == null ? 'null' : payload[key]) + '</b></span>').join('');
+  updateChanges();
+}
+
+// The form's values as payload values (times back to epoch seconds), and which differ from the built payload.
+function formOverrides() {
+  const r = sFrameRow;
+  const overrides = {};
+  const errors = [];
+  for (const key of sFrameEditable) {
+    const input = $('sframe-form').elements[key];
+    if (!input || input.disabled) continue;
+    let value;
+    if (TIME_FIELDS.includes(key)) {
+      value = fromZonedInput(input.value, r.tz);
+      if (value == null) { errors.push(key + ' needs a date and time'); continue; }
+    } else if (TEXT_FIELDS.includes(key)) {
+      value = input.value.trim();
+    } else {
+      if (input.value === '' || !Number.isFinite(Number(input.value))) { errors.push(key + ' must be a number'); continue; }
+      value = Number(input.value);
+      if (INT_FIELDS.includes(key) && !Number.isInteger(value)) { errors.push(key + ' must be a whole number'); continue; }
+    }
+    if (value !== sFrameBuilt[key]) overrides[key] = value;
+  }
+  return { overrides, errors };
+}
+
+function updateChanges() {
+  if (!sFrameBuilt) return;
+  const r = sFrameRow;
+  const { overrides, errors } = formOverrides();
+  document.querySelectorAll('#sframe-groups .field.editable').forEach((el) => {
+    const key = el.dataset.field;
+    const changed = key in overrides;
+    el.classList.toggle('changed', changed);
+    const sub = el.querySelector('[data-sub]');
+    if (TIME_FIELDS.includes(key)) {
+      const epoch = changed ? overrides[key] : sFrameBuilt[key];
+      sub.textContent = 'epoch ' + epoch + (changed ? ' · was ' + farmTime(sFrameBuilt[key] * 1000, r.tz, true) : '');
+    } else {
+      sub.textContent = changed ? 'was ' + (sFrameBuilt[key] == null ? 'empty' : sFrameBuilt[key]) : '';
+    }
+  });
+  const n = Object.keys(overrides).length;
+  // feed_dispensed follows the slot feed, as the server sets it on insert.
+  const feedDispensed = $('sframe-groups').querySelector('[data-ro=feed_dispensed]');
+  if (feedDispensed && 'slot_dispensed_feed' in sFrameBuilt) {
+    const feed = 'slot_dispensed_feed' in overrides ? overrides.slot_dispensed_feed : sFrameBuilt.slot_dispensed_feed;
+    feedDispensed.textContent = String(feed > 0 ? 1 : 0);
+  }
+  $('sframe-changed').textContent = n ? '(' + n + ' changed)' : '';
+  $('sframe-reset').hidden = !sFrameCanInsert || !n;
+  // A quick consistency check on the feed fields: TDF end minus start should match the slot feed.
+  const value = (key) => (key in overrides ? overrides[key] : sFrameBuilt[key]);
+  const span = value('tdf_end_feed') - value('tdf_start_feed');
+  const slotFeed = value('slot_dispensed_feed');
+  const off = Math.abs(span - slotFeed) > 0.05;
+  $('sframe-check').className = 'check-line' + (off ? ' warn' : '');
+  $('sframe-check').textContent = 'tdf_end_feed − tdf_start_feed = ' + kg(span) + ' kg; slot_dispensed_feed = ' + kg(slotFeed) + ' kg'
+    + (off ? ' (they differ, which is fine when the slot was split by a reboot or mode change)' : '');
+  const blockedEdit = n > 0 && !apiTakesEdits;
+  if (sFrameCanInsert) $('sframe-insert').disabled = errors.length > 0 || blockedEdit;
+  if (sFrameCanInsert && errors.length) sFrameNote(errors.join('; '), 'error');
+  else if (sFrameCanInsert && blockedEdit) sFrameNote('This server runs an older S frame API that would ignore the edited slot_dispensed_feed and insert ' + kg(sFrameBuilt.slot_dispensed_feed) + ' kg instead. Deploy the latest api/slot-dispensed-vs-sframe.js to insert an edited feed, or Reset to insert as built.', 'error');
+  else if (sFrameCanInsert) sFrameNote(n ? n + ' field' + (n > 1 ? 's' : '') + ' adjusted. Review, then insert.' : 'No S frame is stored for this slot. Adjust slot_dispensed_feed if needed, then insert it (updated_by = server).', 'warn');
+}
+
+$('sframe-form').addEventListener('input', updateChanges);
+$('sframe-form').addEventListener('submit', (event) => event.preventDefault());
+$('sframe-reset').addEventListener('click', () => {
+  renderPayload(sFrameBuilt, sFrameRow.tz, sFrameEditable, sFrameCanInsert);
+});
+
+async function loadSFrame(r, keepStatus) {
+  const id = ++sFrameRequest;
+  if (!keepStatus) updatedFrameId = null;
+  sFrameRow = r;
+  sFrameBuilt = null;
+  sFrameCanInsert = false;
+  $('sframe-insert').hidden = true;
+  $('sframe-insert').disabled = true;
+  $('sframe-reset').hidden = true;
+  $('sframe-reload').hidden = true;
+  renderExisting(null);
+  $('feed-update-hint').hidden = true;
+  $('payload-section').hidden = false;
+  $('sframe-groups').innerHTML = '';
+  $('sframe-fixed').innerHTML = '';
+  $('sframe-check').textContent = '';
+  $('sframe-changed').textContent = '';
+  if (!keepStatus) sFrameNote('Checking S frames and building the payload…');
+  try {
+    const query = new URLSearchParams({ slotId: r.slot, feederLocationId: r.feederId });
+    const response = await fetch(S_FRAME_URL + '?' + query.toString(), { cache: 'no-store' });
+    const body = await response.json().catch(() => null);
+    if (!response.ok) throw new Error((body && body.error) || 'HTTP ' + response.status);
+    if (id !== sFrameRequest) return;
+    sFrameCanInsert = Boolean(body.canInsert);
+    apiTakesEdits = Array.isArray(body.editable) && body.editable.includes('slot_dispensed_feed');
+    // Other differences and Issue D: the slot already has S frames, so its feed is corrected in place.
+    const feedUpdate = (r.tab === 'other' || r.issues.includes('D')) && body.existing && body.existing.length > 0;
+    renderExisting(body.existing, r.tz, feedUpdate);
+    $('payload-section').hidden = feedUpdate;
+    if (feedUpdate) {
+      $('feed-update-hint').hidden = false;
+      $('feed-update-hint').textContent = 'Set a new slot_dispensed_feed on the S frame below'
+        + (r.calc != null ? ' (calculated feed from packets: ' + kg(r.calc) + ' kg)' : '')
+        + '. Update saves it on the S frame (updated_by = server).';
+      if (!keepStatus) sFrameNote('This slot already has ' + body.existing.length + ' S frame' + (body.existing.length > 1 ? 's' : '') + '. Edit its slot_dispensed_feed and press Update.', 'warn');
+      return;
+    }
+    renderPayload(body.payload, r.tz, body.editable, sFrameCanInsert);
+    if (sFrameCanInsert) {
+      $('sframe-insert').hidden = false;
+      updateChanges();
+    } else {
+      sFrameNote(body.reason || "An S frame can't be inserted for this slot.", body.existing && body.existing.length ? 'ok' : 'warn');
+    }
+  } catch (error) {
+    if (id !== sFrameRequest) return;
+    sFrameNote('Could not load the S frame details: ' + error.message, 'error');
+  }
+}
+
+$('sframe-insert').addEventListener('click', async () => {
+  const r = sFrameRow;
+  const { overrides, errors } = formOverrides();
+  if (!r || errors.length) return;
+  const n = Object.keys(overrides).length;
+  if (!window.confirm('Insert a server S frame for slot ' + r.slot + ' (' + r.pond + ' ' + r.feeder + ')' + (n ? ' with ' + n + ' adjusted field' + (n > 1 ? 's' : '') : '') + '?')) return;
+  const id = ++sFrameRequest;
+  $('sframe-insert').disabled = true;
+  sFrameNote('Inserting…');
+  try {
+    const response = await fetch(S_FRAME_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ slotId: r.slot, feederLocationId: r.feederId, overrides }),
+    });
+    const body = await response.json().catch(() => null);
+    if (!response.ok) throw new Error((body && body.error) || 'HTTP ' + response.status);
+    if (id !== sFrameRequest) return;
+    sFrameCanInsert = false;
+    $('sframe-insert').hidden = true;
+    $('sframe-reset').hidden = true;
+    $('sframe-form').querySelectorAll('input').forEach((input) => { input.disabled = true; });
+    const ignored = Object.keys(overrides).filter((key) => !body.payload || body.payload[key] !== overrides[key]);
+    if (ignored.length) sFrameNote('S frame inserted (id ' + (body.inserted && body.inserted.id) + '), but the server did not apply these edits: ' + ignored.join(', ') + '. Its API is out of date.', 'error');
+    else sFrameNote('S frame inserted (id ' + (body.inserted && body.inserted.id) + "). Reload the report to see this slot's new numbers.", 'ok');
+    $('sframe-reload').hidden = false;
+  } catch (error) {
+    if (id !== sFrameRequest) return;
+    $('sframe-insert').disabled = false;
+    sFrameNote('Could not insert the S frame: ' + error.message, 'error');
+  }
+});
+
+$('sframe-reload').addEventListener('click', () => {
+  closeDrawer();
+  if (lastQuery) fetchReport(lastQuery);
+});
+
+function closeDrawer() {
+  if ($('drawer').hidden) return;
+  $('drawer').classList.remove('open');
+  $('overlay').hidden = true;
+  document.body.classList.remove('no-scroll');
+  setTimeout(() => { $('drawer').hidden = true; }, 200);
+  if (drawerReturnFocus) drawerReturnFocus.focus();
+}
+
+$('overlay').addEventListener('click', closeDrawer);
+$('drawer').querySelector('[data-close]').addEventListener('click', closeDrawer);
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeDrawer(); });
+
+// Every property the packets carry is shown. These come first, the rest in the order they appear.
+const PACKET_LEADING_KEYS = ['@timestamp', 'epoch', 'frameType', 'frameInfo', 'operationMode', 'feederSlotId', 'pondSlotId',
+  'todayDispensedFeed', 'slotDispensedFeed', 'feedDispensed', 'feederStatus', 'isReboot', 'isHistory', 'deviceId'];
+
+function packetKeys(packets) {
+  const seen = new Set();
+  for (const packet of packets) for (const key of Object.keys(packet)) seen.add(key);
+  return [...PACKET_LEADING_KEYS.filter((key) => seen.has(key)), ...[...seen].filter((key) => !PACKET_LEADING_KEYS.includes(key))];
+}
+
+const packetValue = (v) => (v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v));
+let packetsRequest = 0;
+let packetsLoaded = null;
+
+// The packets screen opens in a new tab: this page with view=packets and the slot in the URL.
+function packetsLink(r) {
+  const span = slotWindow(r);
+  const q = new URLSearchParams({
+    view: 'packets', feederLocationId: r.feederId, tz: r.tz, farm: r.farm, pond: r.pond, feeder: r.feeder,
+    slot: String(r.slot), date: r.date,
+  });
+  if (span) {
+    q.set('slotStart', String(span.start));
+    q.set('slotEnd', String(span.end));
+    q.set('window', span.fromPackets ? 'packet' : 'scheduled');
+  }
+  return location.pathname + '?' + q.toString();
+}
+
+function packetsContext() {
+  const q = new URLSearchParams(location.search);
+  const num = (key) => (q.get(key) ? Number(q.get(key)) : null);
+  return {
+    feederId: q.get('feederLocationId'), tz: q.get('tz') || 'UTC', farm: q.get('farm') || '', pond: q.get('pond') || '',
+    feeder: q.get('feeder') || '', slot: q.get('slot') || '', date: q.get('date') || '',
+    start: num('slotStart'), end: num('slotEnd'), window: q.get('window') || 'packet',
+  };
+}
+
+async function loadPackets() {
+  const c = packetsContext();
+  const id = ++packetsRequest;
+  packetsLoaded = null;
+  $('packets-excel').disabled = true;
+  $('packets-body').innerHTML = '';
+  $('packets-title').textContent = 'Packets · ' + c.pond + ' · ' + c.feeder + ' · Slot ' + c.slot;
+  document.title = 'Packets ' + c.pond + ' ' + c.feeder + ' slot ' + c.slot;
+  if (!c.feederId || c.start == null || c.end == null) {
+    $('packets-sub').textContent = c.farm + ' · ' + c.date;
+    $('packets-meta').textContent = 'This slot has no start and end time, so there is no window to fetch packets for.';
+    return;
+  }
+  const from = c.start - PACKET_BUFFER_MS;
+  const to = c.end + PACKET_BUFFER_MS;
+  $('packets-sub').textContent = c.farm + ' · ' + farmTime(from, c.tz, true) + ' – ' + farmTime(to, c.tz, true) + ' (' + c.tz + ')'
+    + ' · slot ' + c.window + ' window ' + farmTime(c.start, c.tz) + ' – ' + farmTime(c.end, c.tz) + ' ± 1 hour';
+  $('packets-meta').textContent = 'Loading packets…';
+  const query = new URLSearchParams({
+    index: PACKETS_INDEX,
+    startDate: new Date(from).toISOString(),
+    endDate: new Date(to).toISOString(),
+    filters: JSON.stringify([{ term: { feederLocationId: c.feederId } }]),
+  });
+  try {
+    const response = await fetch(PACKETS_URL + '?' + query.toString(), { cache: 'no-store' });
+    if (!response.ok) throw new Error((await response.text().catch(() => '')) || 'HTTP ' + response.status);
+    const packets = await response.json();
+    if (id !== packetsRequest) return;
+    packets.sort((a, b) => (a.epoch || 0) - (b.epoch || 0));
+    const inSlot = (pk) => pk.epoch * 1000 >= c.start && pk.epoch * 1000 <= c.end;
+    const slotCount = packets.filter(inSlot).length;
+    $('packets-meta').textContent = fmt(packets.length) + ' packets, ' + fmt(slotCount) + ' inside the slot window. Packets in the 1 hour buffers are greyed; S frames are highlighted. Scroll sideways for every property.'
+      + (packets.length >= 9999 ? ' The API returns at most 9,999 packets, so some may be missing.' : '');
+    if (!packets.length) {
+      $('packets-body').innerHTML = '<div class="empty">No packets from this feeder in this window.</div>';
+      return;
+    }
+    const keys = packetKeys(packets);
+    packetsLoaded = { c, packets, keys, inSlot, from, to };
+    $('packets-excel').disabled = false;
+    $('packets-body').innerHTML = '<table><thead><tr><th scope="col">Farm time</th>' + keys.map((key) => '<th scope="col">' + esc(key) + '</th>').join('')
+      + '</tr></thead><tbody>' + packets.map((pk) => {
+        const cls = [inSlot(pk) ? '' : 'buffer', pk.frameType === 'S' ? 'frame-s' : ''].join(' ').trim();
+        return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + esc(farmTime(pk.epoch * 1000, c.tz, true)) + '</td>'
+          + keys.map((key) => '<td>' + esc(packetValue(pk[key])) + '</td>').join('') + '</tr>';
+      }).join('') + '</tbody></table>';
+  } catch (error) {
+    if (id !== packetsRequest) return;
+    $('packets-meta').textContent = 'Could not load packets: ' + error.message;
+  }
+}
+
+// SheetJS builds the workbook in the browser; it is only loaded when someone downloads.
+const XLSX_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+let xlsxReady = null;
+function loadXlsx() {
+  if (window.XLSX) return Promise.resolve(window.XLSX);
+  if (!xlsxReady) {
+    xlsxReady = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = XLSX_SRC;
+      script.onload = () => resolve(window.XLSX);
+      script.onerror = () => { xlsxReady = null; reject(new Error('could not load the Excel library')); };
+      document.head.appendChild(script);
+    });
+  }
+  return xlsxReady;
+}
+
+// Numbers stay numbers in Excel; lists and objects become JSON text.
+const excelValue = (v) => (v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : v);
+
+async function downloadPacketsExcel() {
+  if (!packetsLoaded) return;
+  const { c, packets, keys, inSlot, from, to } = packetsLoaded;
+  const button = $('packets-excel');
+  button.disabled = true;
+  button.textContent = 'Preparing…';
+  try {
+    const XLSX = await loadXlsx();
+    const header = ['Farm time', 'In slot window', ...keys];
+    const rows = packets.map((pk) => [farmTime(pk.epoch * 1000, c.tz, true), inSlot(pk) ? 'Yes' : 'No', ...keys.map((key) => excelValue(pk[key]))]);
+    const sheet = XLSX.utils.aoa_to_sheet([header, ...rows]);
+    sheet['!cols'] = header.map((h, i) => ({ wch: i === 0 ? 18 : Math.min(40, Math.max(10, String(h).length + 2)) }));
+    sheet['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: rows.length, c: header.length - 1 } }) };
+    const info = XLSX.utils.aoa_to_sheet([
+      ['Farm', c.farm], ['Pond', c.pond], ['Feeder', c.feeder], ['Feeder location ID', c.feederId], ['Slot ID', c.slot], ['Date', c.date],
+      ['Timezone', c.tz], ['Slot window (' + c.window + ')', farmTime(c.start, c.tz, true) + ' – ' + farmTime(c.end, c.tz, true)],
+      ['Fetched window', farmTime(from, c.tz, true) + ' – ' + farmTime(to, c.tz, true)], ['Packets', packets.length],
+      ['Inside slot window', packets.filter(inSlot).length], ['Source', PACKETS_INDEX + ' via ' + PACKETS_URL],
+    ]);
+    info['!cols'] = [{ wch: 24 }, { wch: 60 }];
+    const book = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(book, sheet, 'Packets');
+    XLSX.utils.book_append_sheet(book, info, 'Slot');
+    const safe = (v) => String(v).replace(/[^A-Za-z0-9_-]+/g, '-');
+    XLSX.writeFile(book, 'packets_' + safe(c.pond) + '_' + safe(c.feeder) + '_slot' + safe(c.slot) + '_' + safe(c.date) + '.xlsx');
+  } catch (error) {
+    $('packets-meta').textContent = 'Could not create the Excel file: ' + error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Download Excel';
+  }
+}
+
+$('packets-excel').addEventListener('click', downloadPacketsExcel);
+$('packets-reload').addEventListener('click', loadPackets);
+
+// Every Load or Reload asks the API again; nothing is cached. The query also goes into the page
+// URL, so a bookmark or a browser refresh opens the same report. Default date is yesterday.
+const form = $('load-form');
+let lastQuery = null;
+let requestId = 0;
+
+function formQuery() {
+  const query = new URLSearchParams();
+  query.set('date', form.elements.date.value);
+  query.set('excludeRunning', form.elements.excludeRunning.checked ? 'true' : 'false');
+  return query;
+}
+
+// The server reports where each step starts and ends (until). While a step runs, the bar eases
+// from its start toward its end without reaching it, so a long step (a big farm) still moves.
+const progress = { from: 0, until: 0, since: 0, shown: 0, timer: null };
+
+function drawProgress(value) {
+  progress.shown = Math.max(progress.shown, value);
+  const percent = Math.floor(progress.shown);
+  $('loader-fill').style.width = progress.shown + '%';
+  $('loader-pct').textContent = percent + '%';
+  $('loader-bar').setAttribute('aria-valuenow', String(percent));
+}
+
+function setProgress(percent, step, until) {
+  progress.from = percent;
+  progress.until = until == null ? percent : until;
+  progress.since = Date.now();
+  if (step) $('loader-step').textContent = step;
+  drawProgress(percent);
+}
+
+function startProgress() {
+  progress.shown = 0;
+  setProgress(0, null, 1);
+  clearInterval(progress.timer);
+  progress.timer = setInterval(() => {
+    const span = progress.until - progress.from;
+    if (span <= 0) return;
+    const tau = Math.max(2, span * 0.25) * 1000;
+    const eased = 1 - Math.exp(-(Date.now() - progress.since) / tau);
+    drawProgress(progress.from + span * 0.95 * eased);
+  }, 200);
+}
+
+function stopProgress() {
+  clearInterval(progress.timer);
+}
+
+// The API streams one JSON object per line: progress updates, then the result or an error.
+async function readStream(response, onProgress) {
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  for (;;) {
+    const { value, done } = await reader.read();
+    buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+    let newline;
+    while ((newline = buffer.indexOf('\n')) >= 0) {
+      const line = buffer.slice(0, newline).trim();
+      buffer = buffer.slice(newline + 1);
+      if (!line) continue;
+      const message = JSON.parse(line);
+      if (message.type === 'progress') onProgress(message.percent, message.step, message.until);
+      else if (message.type === 'result') return message.data;
+      else if (message.type === 'error') throw new Error(message.error);
+    }
+    if (done) throw new Error('The server closed the connection before the report finished');
+  }
+}
+
+async function fetchReport(query) {
+  const id = ++requestId;
+  const status = $('status');
+  const loader = $('loader');
+  status.hidden = true;
+  status.classList.remove('error');
+  loader.hidden = false;
+  startProgress();
+  $('loader-step').textContent = 'Loading ' + query.get('date') + ' for every farm';
+  const startedAt = Date.now();
+  const timer = setInterval(() => {
+    if (id === requestId) $('loader-time').textContent = Math.round((Date.now() - startedAt) / 1000) + 's elapsed';
+  }, 1000);
+  $('loader-time').textContent = '';
+  $('report').classList.add('busy');
+  form.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+  history.replaceState(null, '', location.pathname + '?' + query.toString() + location.hash);
+  try {
+    const streamQuery = new URLSearchParams(query);
+    streamQuery.set('stream', '1');
+    const response = await fetch(API_URL + '?' + streamQuery.toString(), { cache: 'no-store', headers: { Accept: 'application/x-ndjson' } });
+    if (!response.ok) {
+      const body = await response.json().catch(() => null);
+      throw new Error((body && body.error) || 'HTTP ' + response.status);
+    }
+    const data = await readStream(response, (percent, step, until) => { if (id === requestId) setProgress(percent, step, until); });
+    if (id !== requestId) return;
+    lastQuery = query;
+    show(data);
+  } catch (error) {
+    if (id !== requestId) return;
+    status.classList.add('error');
+    status.hidden = false;
+    status.textContent = 'Could not load the report: ' + error.message;
+  } finally {
+    clearInterval(timer);
+    if (id === requestId) {
+      stopProgress();
+      loader.hidden = true;
+      $('report').classList.remove('busy');
+      form.querySelectorAll('button').forEach((b) => { b.disabled = false; });
+      $('reload').disabled = !lastQuery;
+    }
+  }
+}
+
+const params = new URLSearchParams(location.search);
+const yesterday = new Date(Date.now() - 86400000);
+const localIso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+form.elements.date.value = params.get('date') || localIso(yesterday);
+form.elements.excludeRunning.checked = params.get('excludeRunning') !== 'false';
+
+form.addEventListener('submit', (event) => {
+  event.preventDefault();
+  fetchReport(formQuery());
+});
+$('reload').addEventListener('click', () => fetchReport(lastQuery || formQuery()));
+
+// Two screens in one page: the report, and a slot's packets (view=packets in the URL). Moving
+// between them uses the browser history, so Back returns to the report as it was left.
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+let reportLoading = false;
+function route() {
+  const view = new URLSearchParams(location.search).get('view');
+  const packets = view === 'packets';
+  document.querySelector('main').hidden = packets;
+  $('packets-screen').hidden = !packets;
+  if (packets) {
+    window.scrollTo(0, 0);
+    loadPackets();
+    return;
+  }
+  packetsRequest++; // drop a packets response still in flight
+  document.title = 'Slot Feed Differences';
+  if (!D && !reportLoading) {
+    reportLoading = true;
+    fetchReport(formQuery()).finally(() => { reportLoading = false; });
+  }
+  const y = history.state && history.state.scrollY;
+  if (y != null) requestAnimationFrame(() => window.scrollTo(0, y));
+}
+
+$('packets-back').addEventListener('click', () => {
+  if (history.state && history.state.fromReport) {
+    history.back();
+    return;
+  }
+  // Opened straight on a packets link: go to the report for that slot's date.
+  const c = packetsContext();
+  history.pushState(null, '', location.pathname + '?' + new URLSearchParams({ date: c.date, excludeRunning: 'true' }).toString());
+  route();
+});
+window.addEventListener('popstate', route);
+
+route();
+</script>
+</body>
+</html>

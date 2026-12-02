@@ -1,0 +1,82 @@
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+  hostmetrics:
+    collection_interval: 1s
+    scrapers:
+      # CPU utilization metrics
+      cpu:
+      # Disk I/O metrics
+      disk:
+      # File System utilization metrics
+      filesystem:
+      # CPU load metrics
+      load:
+      # Memory utilization metrics
+      memory:
+      # Network interface I/O metrics & TCP connection metrics
+      network:
+      # Paging/Swap space utilization and I/O metrics
+      paging:
+      processes:
+     # processes: {}
+  
+  prometheus:
+    config:
+      global:
+        scrape_interval: 60s
+      scrape_configs:
+        - job_name: otel-collector
+          static_configs:
+            - targets:
+              - localhost:9100
+  filelog:
+      include: [/media/kiran/d3/App/next-acq/lan-poc/device-live-dashboard/logs/*.log]
+      start_at: beginning
+     
+      
+      
+      
+      
+      
+      
+    
+processors:
+  cumulativetodelta:
+  batch:
+    send_batch_size: 10
+    timeout: 10s
+  # Ref: https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/resourcedetectionprocessor/README.md
+  resourcedetection:
+    detectors: [env, system] # Before system detector, include ec2 for AWS, gcp for GCP and azure for Azure.
+    # Using OTEL_RESOURCE_ATTRIBUTES envvar, env detector adds custom labels.
+    timeout: 2s
+    system:
+      hostname_sources: [os] # alternatively, use [dns,os] for setting FQDN as host.name and os as fallback
+extensions:
+ 
+exporters:
+  debug:
+  otlp:
+    endpoint: "ingest.in.signoz.cloud:443"
+    tls:
+      insecure: false
+    headers:
+      "signoz-access-token": "c6ffc965-adf5-4164-9204-c158eebe45d5"
+  logging:
+    verbosity: normal
+service:
+  pipelines:
+    metrics:
+      receivers: [ hostmetrics]
+      processors: [resourcedetection]
+      exporters: [otlp]
+    logs:
+      receivers: [ filelog]
+      processors: [resourcedetection]
+      exporters: [otlp,debug]
+   

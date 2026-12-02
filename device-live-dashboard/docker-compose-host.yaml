@@ -1,0 +1,54 @@
+version: '3.8'
+services:
+  nats:
+    image: nats:2.10.7
+    network_mode: "host"
+    # ports:
+    #   - "4222:4222"
+    #   - "8222:8222"
+    command: "--name N1 --cluster_name JSC -js -sd /user/share/ -m 8222"
+    volumes:
+      - ./data/nats_data:/user/share/jetstream
+   
+  timescaledb:
+    image: timescale/timescaledb:latest-pg16
+    network_mode: "host"
+    restart: always
+    # ports:
+    #   - 4321:5432
+    environment:
+      POSTGRES_USER: postgresql
+      POSTGRES_PASSWORD: 123123
+    command: ["postgres", "-c", "wal_level=logical"]
+    volumes:
+      - ./data/timescaledb:/var/lib/postgresql/data
+ 
+  neo4j:
+    image: neo4j:5.15-community-ubi8       
+    network_mode: "host"   
+    # ports:                    
+    # - "7474:7474"
+    # - "7687:7687"
+    volumes:                  
+    - ./data/neo4j/data:/data
+    - ./data/neo4j/backup:/backup
+  # app:
+  #   image: 'jc21/nginx-proxy-manager:latest'
+  #   restart: unless-stopped
+  #   network_mode: "host"   
+  #   volumes:
+  #     - ./data/nginx:/data
+  #     - ./data/letsencrypt:/etc/letsencrypt
+  # pgadmin:
+  #   image: dpage/pgadmin4
+  #   container_name: pgadmin4_container
+  #   restart: always
+  #   network_mode: "host"   
+  #   environment:
+  #     PGADMIN_LISTEN_PORT: 5454
+  #     PGADMIN_DEFAULT_EMAIL: user-name@domain-name.com
+  #     PGADMIN_DEFAULT_PASSWORD: S3rver@dmin
+  #   volumes:
+  #     - pgadmin-data:/var/lib/pgadmin
+    
+  

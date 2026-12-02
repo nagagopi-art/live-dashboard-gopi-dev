@@ -1,0 +1,150 @@
+{
+  "info": {
+    "name": "IOM Alarms",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "URL", "value": "http://localhost:3000" }
+  ],
+  "item": [
+    {
+      "name": "Alarm Types",
+      "item": [
+        {
+          "name": "Get Alarm Types by Sensor Type",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{URL}}/api/alarms/types?sensor_type=feeder",
+              "host": ["{{URL}}"],
+              "path": ["api", "alarms", "types"],
+              "query": [
+                { "key": "sensor_type", "value": "feeder", "description": "Optional. Filter by sensor type (e.g. feeder, do, starter)" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Alarm Type by Code",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{URL}}/api/alarms/types/EMPTY_BLOCKED_HOPPER?sensor_type=feeder",
+              "host": ["{{URL}}"],
+              "path": ["api", "alarms", "types", "EMPTY_BLOCKED_HOPPER"],
+              "query": [
+                { "key": "sensor_type", "value": "feeder" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unresolved Alarms",
+      "item": [
+        {
+          "name": "Get Recent Unresolved Alarms (Last 24h)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{URL}}/api/alarms/recent?farmId=G0GPpMJoRjk5qPmp2rrlE",
+              "host": ["{{URL}}"],
+              "path": ["api", "alarms", "recent"],
+              "query": [
+                { "key": "farmId", "value": "G0GPpMJoRjk5qPmp2rrlE" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Unresolved Alarms by Date",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{URL}}/api/alarms/unresolved?farmId=G0GPpMJoRjk5qPmp2rrlE&date=2026-06-11",
+              "host": ["{{URL}}"],
+              "path": ["api", "alarms", "unresolved"],
+              "query": [
+                { "key": "farmId", "value": "G0GPpMJoRjk5qPmp2rrlE" },
+                { "key": "date", "value": "2026-06-11" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Alarm History",
+      "item": [
+        {
+          "name": "Get Alarms by Farm and Date Range",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{URL}}/api/alarms?farmId=G0GPpMJoRjk5qPmp2rrlE&startDate=2026-06-01&endDate=2026-06-11",
+              "host": ["{{URL}}"],
+              "path": ["api", "alarms"],
+              "query": [
+                { "key": "farmId", "value": "G0GPpMJoRjk5qPmp2rrlE" },
+                { "key": "startDate", "value": "2026-06-01" },
+                { "key": "endDate", "value": "2026-06-11" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Alarms by Location and Date Range",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{URL}}/api/alarms/location?sensorLocationId=YOUR_SENSOR_LOCATION_ID&startDate=2026-06-01&endDate=2026-06-11",
+              "host": ["{{URL}}"],
+              "path": ["api", "alarms", "location"],
+              "query": [
+                { "key": "sensorLocationId", "value": "YOUR_SENSOR_LOCATION_ID" },
+                { "key": "startDate", "value": "2026-06-01" },
+                { "key": "endDate", "value": "2026-06-11" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Alarm Detail & Resolution",
+      "item": [
+        {
+          "name": "Get Alarm Detail",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{URL}}/api/alarms/1",
+              "host": ["{{URL}}"],
+              "path": ["api", "alarms", "1"]
+            }
+          }
+        },
+        {
+          "name": "Resolve Alarm",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{URL}}/api/alarms/1/resolve",
+              "host": ["{{URL}}"],
+              "path": ["api", "alarms", "1", "resolve"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resolvedBy\": \"username\",\n  \"catalogHelpful\": \"yes\",\n  \"closedVia\": \"Technician visit\",\n  \"notes\": \"optional notes\",\n  \"findings\": [\n    { \"findingId\": 1 },\n    { \"customFinding\": \"free text finding\" }\n  ],\n  \"solutions\": [\n    { \"solutionId\": 2 },\n    { \"customSolution\": \"free text solution\" }\n  ],\n  \"attachments\": [\n    { \"fileName\": \"photo.jpg\", \"fileUrl\": \"https://...\", \"uploadedBy\": \"username\" }\n  ]\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,781 @@
+{
+  "info": {
+    "name": "Starter V2 — device-live-dashboard",
+    "description": "Tests for the V2 starter APIs (api/starter-sensorV2.js).\n\nFlow under test:\n  POST createStarterReadingsV2 -> NATS STARTER_V2 -> workers/starter-v2.js\n    -> iot.starter_v2        (1 row per packet)\n    -> iot.starter_v2_ports  (1 row per entry in ports[])\n  Redis holds the starter-level reading only (ports stripped).\n\nV2 does NOT write to iot.pumpmon_d_sessions -- that table is for PUMPMON-D\n'S' frames only.\n\nSet the `baseUrl` variable before running. Run folders 1-2 in order: the\nhappy-path POST must land before the read-back assertions can pass.\n\nNOTE: the worker batches every 2s, so 'Read back' sleeps briefly first.\nFolder 4 holds SQL checks that cannot be asserted over HTTP; those requests\nprint the queries to the Postman console.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "deviceId",
+      "value": "B4:3A:45:BD:82:DC",
+      "type": "string"
+    },
+    {
+      "key": "locationId",
+      "value": "jzWakkpHvvtCapGuuV1UA",
+      "type": "string"
+    },
+    {
+      "key": "farmId",
+      "value": "4c130818-d3d2-424f-a4cb-b7ae59508cc1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Create readings",
+      "item": [
+        {
+          "name": "Full packet (6 ports) — happy path",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// The endpoint drops packets dated in the future, so stamp 'now'.",
+                  "pm.collectionVariables.set('epochNow', Math.floor(Date.now() / 1000));"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.test('statusCode is 200', () => pm.expect(body.statusCode).to.eql(200));",
+                  "pm.test('returns serverEpoch', () => pm.expect(body.serverEpoch).to.be.a('number'));",
+                  "",
+                  "const epoch = pm.collectionVariables.get('epochNow');",
+                  "pm.collectionVariables.set('sentEpoch', epoch);",
+                  "pm.collectionVariables.set('sentPortCount', 6);",
+                  "",
+                  "console.log('--- verify this packet (epoch ' + epoch + ') ---');",
+                  "console.log('SELECT count(*) FROM iot.starter_v2 WHERE epoch = ' + epoch + ';        -- expect 1');",
+                  "console.log('SELECT count(*) FROM iot.starter_v2_ports WHERE epoch = ' + epoch + ';  -- expect 6');"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/starter-v2/createStarterReadingsV2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "starter-v2",
+                "createStarterReadingsV2"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"deviceId\": \"{{deviceId}}\",\n  \"locationId\": \"{{locationId}}\",\n  \"fwVersion\": \"9.0.2\",\n  \"ssId\": \"Nextaqua_EAP110\",\n  \"bssId\": \"82:91:E3:3D:1E:0C\",\n  \"rssi\": -45,\n  \"p_Mode\": 1,\n  \"epoch\": {{epochNow}},\n  \"lastFwUpdEpoch\": 1788946004,\n  \"vtgFault\": 0,\n  \"voltage\": 429,\n  \"temperature\": 0,\n  \"noDIO\": false,\n  \"totalHp\": 6.86,\n  \"farmId\": \"{{farmId}}\",\n  \"inpSupplyVoltage\": 0,\n  \"frameType\": \"T\",\n  \"routineCalled\": false,\n  \"apSwitchRsn\": 0,\n  \"defaultBSSID\": \"\",\n  \"prefScanSt\": 3,\n  \"prefSwSt\": 0,\n  \"prevApSwitchRsn\": 0,\n  \"prevApBssid\": \"82:91:E3:3D:1E:0C\",\n  \"timeoutInterval\": 300,\n  \"offlineTimeoutInterval\": 30,\n  \"bkpSequence\": 21471,\n  \"remainingToCloud\": 0,\n  \"v_ryb\": [250, 244, 250],\n  \"phase_loss\": [0, 0, 0, 0],\n  \"ports\": [\n    {\n      \"aeratorLocationId\": \"_aiFMEpAsZk_zTDz0xC8W\",\n      \"port\": 1,\n      \"pondId\": \"UngbYp8ZFuOw5M5A5_dw7\",\n      \"mode\": 0,\n      \"onOffState\": 1,\n      \"current\": 0,\n      \"currentFault\": 2,\n      \"lowCurrentWarning\": 0,\n      \"portOperated\": 0\n    },\n    {\n      \"aeratorLocationId\": \"pl90OiPQgt0Ud6MbjeIR7\",\n      \"port\": 2,\n      \"pondId\": \"u_otFoo0ScxGKTS_1ZuvU\",\n      \"mode\": -1,\n      \"onOffState\": 0,\n      \"current\": 0,\n      \"currentFault\": 0,\n      \"lowCurrentWarning\": 0,\n      \"portOperated\": 5\n    },\n    {\n      \"aeratorLocationId\": \"bS89XrRmPT440YPAFVfng\",\n      \"port\": 3,\n      \"pondId\": \"UngbYp8ZFuOw5M5A5_dw7\",\n      \"mode\": -1,\n      \"onOffState\": 1,\n      \"current\": 3,\n      \"currentFault\": 0,\n      \"lowCurrentWarning\": 0,\n      \"portOperated\": 4\n    },\n    {\n      \"aeratorLocationId\": \"cvTjjrdqhgTQfBI8J0zaw\",\n      \"port\": 4,\n      \"pondId\": \"u_otFoo0ScxGKTS_1ZuvU\",\n      \"mode\": -1,\n      \"onOffState\": 0,\n      \"current\": 0,\n      \"currentFault\": 0,\n      \"lowCurrentWarning\": 0,\n      \"portOperated\": 5\n    },\n    {\n      \"aeratorLocationId\": \"SnyHF3dBFECjufX-PXBP6\",\n      \"port\": 5,\n      \"pondId\": \"UngbYp8ZFuOw5M5A5_dw7\",\n      \"mode\": -1,\n      \"onOffState\": 1,\n      \"current\": 3,\n      \"currentFault\": 0,\n      \"lowCurrentWarning\": 0,\n      \"portOperated\": 4\n    },\n    {\n      \"aeratorLocationId\": \"dUgCDeb15DObvlWDhND_a\",\n      \"port\": 6,\n      \"pondId\": \"u_otFoo0ScxGKTS_1ZuvU\",\n      \"mode\": -1,\n      \"onOffState\": 0,\n      \"current\": 0,\n      \"currentFault\": 0,\n      \"lowCurrentWarning\": 0,\n      \"portOperated\": 5\n    }\n  ],\n  \"faultCodes\": { \"101\": 0, \"205\": 1, \"211\": 0 }\n}"
+            }
+          }
+        },
+        {
+          "name": "Starter-only frame (no ports)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.collectionVariables.set('epochNow', Math.floor(Date.now() / 1000));"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('accepted without ports', () => pm.expect(pm.response.json().statusCode).to.eql(200));",
+                  "",
+                  "const epoch = pm.collectionVariables.get('epochNow');",
+                  "console.log('SELECT count(*) FROM iot.starter_v2 WHERE epoch = ' + epoch + ';        -- expect 1');",
+                  "console.log('SELECT count(*) FROM iot.starter_v2_ports WHERE epoch = ' + epoch + ';  -- expect 0');"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/starter-v2/createStarterReadingsV2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "starter-v2",
+                "createStarterReadingsV2"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"deviceId\": \"{{deviceId}}\",\n  \"locationId\": \"{{locationId}}\",\n  \"farmId\": \"{{farmId}}\",\n  \"fwVersion\": \"9.0.2\",\n  \"frameType\": \"T\",\n  \"epoch\": {{epochNow}},\n  \"rssi\": -50,\n  \"voltage\": 431,\n  \"vtgFault\": 0,\n  \"totalHp\": 0,\n  \"noDIO\": true,\n  \"v_ryb\": [251, 243, 249],\n  \"phase_loss\": [0, 0, 0, 0],\n  \"faultCodes\": { \"101\": 0 }\n}"
+            }
+          }
+        },
+        {
+          "name": "Negative mode (-1) preserved",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.collectionVariables.set('epochNow', Math.floor(Date.now() / 1000));"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "",
+                  "// Regression guard: mode -1 and 0 are real values, not 'missing'.",
+                  "// They must persist as -1 and 0, never collapse to NULL.",
+                  "console.log('Verify in SQL: SELECT port, mode FROM iot.starter_v2_ports');",
+                  "console.log('  ORDER BY epoch_date DESC LIMIT 3;  -- expect -1, 0, NULL');"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/starter-v2/createStarterReadingsV2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "starter-v2",
+                "createStarterReadingsV2"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"deviceId\": \"{{deviceId}}\",\n  \"locationId\": \"{{locationId}}\",\n  \"farmId\": \"{{farmId}}\",\n  \"frameType\": \"T\",\n  \"epoch\": {{epochNow}},\n  \"voltage\": 429,\n  \"ports\": [\n    { \"port\": 1, \"aeratorLocationId\": \"AL_MODE_NEG\", \"pondId\": \"P1\", \"mode\": -1, \"onOffState\": 0, \"current\": 0, \"currentFault\": 0, \"lowCurrentWarning\": 0, \"portOperated\": 5 },\n    { \"port\": 2, \"aeratorLocationId\": \"AL_MODE_ZERO\", \"pondId\": \"P1\", \"mode\": 0, \"onOffState\": 1, \"current\": 2.5, \"currentFault\": 0, \"lowCurrentWarning\": 0, \"portOperated\": 0 },\n    { \"port\": 3, \"aeratorLocationId\": \"AL_MODE_NULL\", \"pondId\": \"P1\", \"onOffState\": 1, \"current\": 3, \"currentFault\": 0, \"lowCurrentWarning\": 0, \"portOperated\": 4 }\n  ]\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Read back",
+      "item": [
+        {
+          "name": "getStarterHistory — ports re-nested",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// The worker batches on a 2s timer; give it a moment to drain.",
+                  "const wait = 3000;",
+                  "const done = Date.now() + wait;",
+                  "while (Date.now() < done) { /* busy wait: Postman has no sleep */ }"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "",
+                  "const rows = pm.response.json();",
+                  "pm.test('returns an array', () => pm.expect(rows).to.be.an('array'));",
+                  "pm.test('worker wrote at least one row', () => pm.expect(rows.length).to.be.above(0));",
+                  "",
+                  "if (rows.length > 0) {",
+                  "    const r = rows[0];",
+                  "",
+                  "    pm.test('starter fields present', () => {",
+                  "        pm.expect(r.deviceId).to.eql(pm.collectionVariables.get('deviceId'));",
+                  "        pm.expect(r).to.have.property('epoch');",
+                  "        pm.expect(r).to.have.property('voltage');",
+                  "    });",
+                  "",
+                  "    pm.test('ports re-nested as an array', () => {",
+                  "        pm.expect(r.ports).to.be.an('array');",
+                  "    });",
+                  "",
+                  "    pm.test('jsonb fields come back as arrays/objects, not strings', () => {",
+                  "        if (r.v_ryb !== null) pm.expect(r.v_ryb).to.be.an('array');",
+                  "        if (r.phase_loss !== null) pm.expect(r.phase_loss).to.be.an('array');",
+                  "        if (r.faultCodes !== null) pm.expect(r.faultCodes).to.be.an('object');",
+                  "    });",
+                  "",
+                  "    const withPorts = rows.find(x => Array.isArray(x.ports) && x.ports.length > 0);",
+                  "    if (withPorts) {",
+                  "        pm.test('port objects keep packet field names', () => {",
+                  "            const p = withPorts.ports[0];",
+                  "            ['port','aeratorLocationId','pondId','mode','onOffState','current','currentFault','lowCurrentWarning','portOperated']",
+                  "                .forEach(k => pm.expect(p).to.have.property(k));",
+                  "        });",
+                  "",
+                  "        pm.test('ports ordered by port number', () => {",
+                  "            const nums = withPorts.ports.map(p => p.port);",
+                  "            pm.expect(nums).to.eql([...nums].sort((a, b) => a - b));",
+                  "        });",
+                  "    } else {",
+                  "        console.log('No row with ports yet — is workers/starter-v2.js running?');",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/starter-v2/getStarterHistory?deviceId={{deviceId}}&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "starter-v2",
+                "getStarterHistory"
+              ],
+              "query": [
+                {
+                  "key": "deviceId",
+                  "value": "{{deviceId}}"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "getconfigurationV2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.test('has version + ports', () => {",
+                  "    pm.expect(body).to.have.property('version');",
+                  "    pm.expect(body.ports).to.be.an('array');",
+                  "});",
+                  "",
+                  "pm.test('version header set', () => pm.expect(pm.response.headers.has('version')).to.be.true);",
+                  "",
+                  "pm.test('voltage thresholds are numbers', () => {",
+                  "    pm.expect(body.minVoltage).to.be.a('number');",
+                  "    pm.expect(body.maxVoltage).to.be.a('number');",
+                  "});",
+                  "",
+                  "if (body.ports.length > 0) {",
+                  "    pm.test('port config shape', () => {",
+                  "        const p = body.ports[0];",
+                  "        ['port','aeratorLocationId','pondId','hp','sequenceNumber','maxCurrent','minCurrent']",
+                  "            .forEach(k => pm.expect(p).to.have.property(k));",
+                  "    });",
+                  "} else {",
+                  "    console.log('No ports returned — deviceId may not exist in the Neo4j aerator chain.');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/starter-v2/getconfigurationV2?deviceId={{deviceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "starter-v2",
+                "getconfigurationV2"
+              ],
+              "query": [
+                {
+                  "key": "deviceId",
+                  "value": "{{deviceId}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Validation & edge cases",
+      "item": [
+        {
+          "name": "Future epoch — accepted but skipped",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// One hour ahead: the API returns 200 but must NOT publish it.",
+                  "pm.collectionVariables.set('epochFuture', Math.floor(Date.now() / 1000) + 3600);"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK (silently skipped)', () => pm.response.to.have.status(200));",
+                  "pm.test('statusCode is 200', () => pm.expect(pm.response.json().statusCode).to.eql(200));",
+                  "",
+                  "console.log('Verify NO row was written for epoch ' + pm.collectionVariables.get('epochFuture'));",
+                  "console.log('SELECT count(*) FROM iot.starter_v2_ports WHERE epoch = ' + pm.collectionVariables.get('epochFuture') + ';  -- expect 0');"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/starter-v2/createStarterReadingsV2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "starter-v2",
+                "createStarterReadingsV2"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"deviceId\": \"{{deviceId}}\",\n  \"locationId\": \"{{locationId}}\",\n  \"frameType\": \"T\",\n  \"epoch\": {{epochFuture}},\n  \"voltage\": 429,\n  \"ports\": []\n}"
+            }
+          }
+        },
+        {
+          "name": "Missing epoch — 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('names the missing field', () => pm.expect(pm.response.text()).to.include('epoch'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/starter-v2/createStarterReadingsV2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "starter-v2",
+                "createStarterReadingsV2"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"deviceId\": \"{{deviceId}}\",\n  \"locationId\": \"{{locationId}}\",\n  \"voltage\": 429\n}"
+            }
+          }
+        },
+        {
+          "name": "Missing deviceId — 400",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.collectionVariables.set('epochNow', Math.floor(Date.now() / 1000));"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('names the missing field', () => pm.expect(pm.response.text()).to.include('deviceId'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/starter-v2/createStarterReadingsV2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "starter-v2",
+                "createStarterReadingsV2"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"locationId\": \"{{locationId}}\",\n  \"epoch\": {{epochNow}},\n  \"voltage\": 429\n}"
+            }
+          }
+        },
+        {
+          "name": "ports not an array — 400",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.collectionVariables.set('epochNow', Math.floor(Date.now() / 1000));"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('names ports', () => pm.expect(pm.response.text()).to.include('ports'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/starter-v2/createStarterReadingsV2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "starter-v2",
+                "createStarterReadingsV2"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"deviceId\": \"{{deviceId}}\",\n  \"epoch\": {{epochNow}},\n  \"voltage\": 429,\n  \"ports\": \"not-an-array\"\n}"
+            }
+          }
+        },
+        {
+          "name": "getStarterHistory without deviceId — 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('names deviceId', () => pm.expect(pm.response.text()).to.include('deviceId'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/starter-v2/getStarterHistory",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "starter-v2",
+                "getStarterHistory"
+              ]
+            }
+          }
+        },
+        {
+          "name": "getconfiguration without deviceId — 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/starter-v2/getconfigurationV2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "starter-v2",
+                "getconfigurationV2"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Two-table verification (SQL)",
+      "description": "The packet/port split cannot be asserted over HTTP -- these requests print\nthe SQL to the Postman console. Run folder 1 first.",
+      "item": [
+        {
+          "name": "Packet split 1 starter row / 6 port rows",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const epoch = pm.collectionVariables.get('sentEpoch');",
+                  "if (!epoch) { console.log('Run folder 1 first.'); }",
+                  "else {",
+                  "    console.log(\"SELECT 'starter' AS tbl, count(*) FROM iot.starter_v2 WHERE epoch = \" + epoch);",
+                  "    console.log(\"UNION ALL\");",
+                  "    console.log(\"SELECT 'ports', count(*) FROM iot.starter_v2_ports WHERE epoch = \" + epoch + \";\");",
+                  "    console.log('-- expect starter = 1, ports = 6');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/starter-v2/getStarterHistory?deviceId={{deviceId}}&limit=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "starter-v2",
+                "getStarterHistory"
+              ],
+              "query": [
+                {
+                  "key": "deviceId",
+                  "value": "{{deviceId}}"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Starter payload stored whole",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const epoch = pm.collectionVariables.get('sentEpoch');",
+                  "console.log('SELECT device_id, voltage, rssi, total_hp, ss_id, bss_id, p_mode,');",
+                  "console.log('       temperature, inp_supply_voltage, routine_called,');",
+                  "console.log('       v_ryb, phase_loss, fault_codes');",
+                  "console.log('FROM iot.starter_v2 WHERE epoch = ' + (epoch || '<epoch>') + ';');",
+                  "console.log('-- expect voltage 429, total_hp 6.86, v_ryb [250,244,250],');",
+                  "console.log('--        fault_codes {\"101\":0,\"205\":1,\"211\":0}');"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/starter-v2/getStarterHistory?deviceId={{deviceId}}&limit=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "starter-v2",
+                "getStarterHistory"
+              ],
+              "query": [
+                {
+                  "key": "deviceId",
+                  "value": "{{deviceId}}"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "pumpmon_d_sessions untouched by starter traffic",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const dev = pm.collectionVariables.get('deviceId');",
+                  "console.log('-- V2 must never write to the pump sessions table:');",
+                  "console.log(\"SELECT count(*) FROM iot.pumpmon_d_sessions WHERE device_id = '\" + dev + \"';\");",
+                  "console.log('-- expect 0');"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/starter-v2/getStarterHistory?deviceId={{deviceId}}&limit=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "starter-v2",
+                "getStarterHistory"
+              ],
+              "query": [
+                {
+                  "key": "deviceId",
+                  "value": "{{deviceId}}"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cleanup (test rows)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const dev = pm.collectionVariables.get('deviceId');",
+                  "console.log(\"DELETE FROM iot.starter_v2_ports WHERE device_id = '\" + dev + \"';\");",
+                  "console.log(\"DELETE FROM iot.starter_v2       WHERE device_id = '\" + dev + \"';\");"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/starter-v2/getStarterHistory?deviceId={{deviceId}}&limit=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "starter-v2",
+                "getStarterHistory"
+              ],
+              "query": [
+                {
+                  "key": "deviceId",
+                  "value": "{{deviceId}}"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

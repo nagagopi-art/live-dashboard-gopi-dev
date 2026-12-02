@@ -1,0 +1,346 @@
+{
+    "apps": [
+        {
+            "name": "ss-api",
+            "script": "./index.js",
+            "node_args": " -r dotenv/config -r elastic-apm-node/start.js",
+            "watch": false,
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "sync-starter",
+            "script": "./workers/starter.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "sync-hydrophone",
+            "script": "./workers/hydrophone.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "sync-hydrophone-v2",
+            "script": "./workers/hydrophone-v2.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "sync-hydrophone-feeder-updates",
+            "script": "./workers/hydrophone-feeder-updates.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "feeder-rpc-retry",
+            "script": "./workers/feeder-rpc-retry.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "sync-feeder",
+            "script": "./workers/feeder.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "sync-do",
+            "script": "./workers/do.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "sync-hatchery-do",
+            "script": "./workers/hatchery-do.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "cron",
+            "script": "./workers/cron.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "sync-to-elk",
+            "script": "./workers/elk-sync.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "sync-aqua-bot",
+            "script": "./workers/aqua-bot.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "fileupload-server",
+            "script": "./fileupload-server.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "sync-line-thermosense",
+            "script": "./workers/line-thermosense.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "sync-water-pump",
+            "script": "./workers/water_pump_sensor.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "sync-water-level-mon-sensor",
+            "script": "./workers/water_level_mon_sensor.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "sync-water-flow-mon-sensor",
+            "script": "./workers/water_flow_mon_sensor.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "sync-alerts",
+            "script": "./workers/alerts.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "sync-power-mon",
+            "script": "./workers/power-mon.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "sync-apfc",
+            "script": "./workers/apfc.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "sync-pumpmon-e",
+            "script": "./workers/pumpmon-e.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "sync-pumpmon-d",
+            "script": "./workers/pumpmon-d.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "sync-carrier",
+            "script": "./workers/carrier.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "sync-carrier-feeder",
+            "script": "./workers/carrier-feeder.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "sync-pond-bot",
+            "script": "./workers/pond_bot.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "sync-das",
+            "script": "./workers/das.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "sync-das-special-frames",
+            "script": "./workers/das-special-frames.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "sync-pumpmon-d-alarms",
+            "script": "./workers/pumpmon-d-alarms.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "sync-faults",
+            "script": "./workers/faults.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "ai-checktray-process",
+            "script": "./workers/ai-checktray-process.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "ai-checktray-v2-process",
+            "script": "./workers/ai-checktray-v2-process.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "hydrophone-remoteiot-status",
+            "script": "./workers/cron/hydrophone-remoteiot-status.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "sync-trip-tracking",
+            "script": "./workers/trip-tracking-sync.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "sync-iom-monitoring-alarms",
+            "script": "./workers/iom-monitoring-alarms.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "sync-water-level-sensor",
+            "script": "./workers/water_level_sensor.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "sync-feeder-special-frames",
+            "script": "./workers/feeder-special-frames.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "whatsapp-sender",
+            "script": "./workers/whatsapp-sender.js",
+            "exec_mode": "fork",
+            "instances": 1,
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "sync-feedmon-alarms",
+            "script": "./workers/feedmon-alarms.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "sync-starter-v2",
+            "script": "./workers/starter-v2.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "sync-starter-v2-alarms",
+            "script": "./workers/starter-v2-alarms.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        {
+            "name": "sync-starter-special-frames",
+            "script": "./workers/starter-special-frames.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        }
+    ],
+    "_disabled_apps": [
+        {
+            "name": "sync-monitoring-alerts",
+            "script": "./workers/monitoring-alerts.js",
+            "time": true,
+            "env": {
+                "NODE_ENV": "production"
+            }
+        }
+    ]
+}

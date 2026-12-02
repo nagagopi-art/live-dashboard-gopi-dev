@@ -1,0 +1,768 @@
+{
+  "info": {
+    "name": "Starter V2 Reports — device-live-dashboard",
+    "description": "Aeration REPORTS tab APIs (api/starter-v2-reports.js), mounted at /api/starter/v2/reports.\n\nSet baseUrl, farmId, sectorId (optional; empty = all sectors), startDate/endDate (YYYY-MM-DD, end inclusive, max 92 days), date and pondId. tz header is optional; the farm timezone from Neo4j is used otherwise.\n\nUptime and HP-hours come from iot.hourly_sessions (H frames).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "farmId",
+      "value": "4c130818-d3d2-424f-a4cb-b7ae59508cc1",
+      "type": "string"
+    },
+    {
+      "key": "sectorId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "startDate",
+      "value": "2026-09-30",
+      "type": "string"
+    },
+    {
+      "key": "endDate",
+      "value": "2026-10-13",
+      "type": "string"
+    },
+    {
+      "key": "date",
+      "value": "2026-10-13",
+      "type": "string"
+    },
+    {
+      "key": "pondId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tz",
+      "value": "Asia/Kolkata",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Reports tab",
+      "item": [
+        {
+          "name": "Summary tiles",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('has tiles', () => { ['avgUptime','pondsBelowTarget','aeratorHoursLost','faults'].forEach(k => pm.expect(j).to.have.property(k)); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "tz",
+                "value": "{{tz}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/starter/v2/reports/summary?farmId={{farmId}}&sectorId={{sectorId}}&startDate={{startDate}}&endDate={{endDate}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "starter",
+                "v2",
+                "reports",
+                "summary"
+              ],
+              "query": [
+                {
+                  "key": "farmId",
+                  "value": "{{farmId}}"
+                },
+                {
+                  "key": "sectorId",
+                  "value": "{{sectorId}}",
+                  "description": "optional; empty = all sectors"
+                },
+                {
+                  "key": "startDate",
+                  "value": "{{startDate}}"
+                },
+                {
+                  "key": "endDate",
+                  "value": "{{endDate}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Daily trend (uptime + HP-hours)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('one point per day', () => pm.expect(j.days.length).to.be.above(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "tz",
+                "value": "{{tz}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/starter/v2/reports/daily-trend?farmId={{farmId}}&sectorId={{sectorId}}&startDate={{startDate}}&endDate={{endDate}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "starter",
+                "v2",
+                "reports",
+                "daily-trend"
+              ],
+              "query": [
+                {
+                  "key": "farmId",
+                  "value": "{{farmId}}"
+                },
+                {
+                  "key": "sectorId",
+                  "value": "{{sectorId}}",
+                  "description": "optional; empty = all sectors"
+                },
+                {
+                  "key": "startDate",
+                  "value": "{{startDate}}"
+                },
+                {
+                  "key": "endDate",
+                  "value": "{{endDate}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Pond x day heatmap",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('rows array', () => pm.expect(pm.response.json().rows).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "tz",
+                "value": "{{tz}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/starter/v2/reports/pond-daily?farmId={{farmId}}&sectorId={{sectorId}}&startDate={{startDate}}&endDate={{endDate}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "starter",
+                "v2",
+                "reports",
+                "pond-daily"
+              ],
+              "query": [
+                {
+                  "key": "farmId",
+                  "value": "{{farmId}}"
+                },
+                {
+                  "key": "sectorId",
+                  "value": "{{sectorId}}",
+                  "description": "optional; empty = all sectors"
+                },
+                {
+                  "key": "startDate",
+                  "value": "{{startDate}}"
+                },
+                {
+                  "key": "endDate",
+                  "value": "{{endDate}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Pond ranking + buckets",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('buckets', () => pm.expect(pm.response.json().buckets).to.have.keys('good','watch','poor'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "tz",
+                "value": "{{tz}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/starter/v2/reports/pond-ranking?farmId={{farmId}}&sectorId={{sectorId}}&startDate={{startDate}}&endDate={{endDate}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "starter",
+                "v2",
+                "reports",
+                "pond-ranking"
+              ],
+              "query": [
+                {
+                  "key": "farmId",
+                  "value": "{{farmId}}"
+                },
+                {
+                  "key": "sectorId",
+                  "value": "{{sectorId}}",
+                  "description": "optional; empty = all sectors"
+                },
+                {
+                  "key": "startDate",
+                  "value": "{{startDate}}"
+                },
+                {
+                  "key": "endDate",
+                  "value": "{{endDate}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Pond x hour drill-down (one day)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json().rows;",
+                  "pm.test('24 hours per pond', () => r.forEach(x => pm.expect(x.hours.length).to.eql(24)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "tz",
+                "value": "{{tz}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/starter/v2/reports/pond-hourly?farmId={{farmId}}&sectorId={{sectorId}}&date={{date}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "starter",
+                "v2",
+                "reports",
+                "pond-hourly"
+              ],
+              "query": [
+                {
+                  "key": "farmId",
+                  "value": "{{farmId}}"
+                },
+                {
+                  "key": "sectorId",
+                  "value": "{{sectorId}}",
+                  "description": "optional; empty = all sectors"
+                },
+                {
+                  "key": "date",
+                  "value": "{{date}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Fault log (count, what is failing most, rows)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('card fields', () => { pm.expect(j).to.have.property('eventCount'); pm.expect(j.failingMost).to.be.an('array'); pm.expect(j.events).to.be.an('array'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "tz",
+                "value": "{{tz}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/starter/v2/reports/faults?farmId={{farmId}}&sectorId={{sectorId}}&startDate={{startDate}}&endDate={{endDate}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "starter",
+                "v2",
+                "reports",
+                "faults"
+              ],
+              "query": [
+                {
+                  "key": "farmId",
+                  "value": "{{farmId}}"
+                },
+                {
+                  "key": "sectorId",
+                  "value": "{{sectorId}}",
+                  "description": "optional; empty = all sectors"
+                },
+                {
+                  "key": "startDate",
+                  "value": "{{startDate}}"
+                },
+                {
+                  "key": "endDate",
+                  "value": "{{endDate}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Pond day sheet",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('aerators + 24 hours', () => { pm.expect(j.aerators).to.be.an('array'); pm.expect(j.hours.length).to.eql(24); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "tz",
+                "value": "{{tz}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/starter/v2/reports/pond-day?farmId={{farmId}}&sectorId={{sectorId}}&pondId={{pondId}}&date={{date}}&offlineMinutes=15",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "starter",
+                "v2",
+                "reports",
+                "pond-day"
+              ],
+              "query": [
+                {
+                  "key": "farmId",
+                  "value": "{{farmId}}"
+                },
+                {
+                  "key": "sectorId",
+                  "value": "{{sectorId}}",
+                  "description": "optional; empty = all sectors"
+                },
+                {
+                  "key": "pondId",
+                  "value": "{{pondId}}"
+                },
+                {
+                  "key": "date",
+                  "value": "{{date}}"
+                },
+                {
+                  "key": "offlineMinutes",
+                  "value": "15"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Export Excel",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('xlsx', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.include('spreadsheet'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "tz",
+                "value": "{{tz}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/starter/v2/reports/export?farmId={{farmId}}&sectorId={{sectorId}}&startDate={{startDate}}&endDate={{endDate}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "starter",
+                "v2",
+                "reports",
+                "export"
+              ],
+              "query": [
+                {
+                  "key": "farmId",
+                  "value": "{{farmId}}"
+                },
+                {
+                  "key": "sectorId",
+                  "value": "{{sectorId}}",
+                  "description": "optional; empty = all sectors"
+                },
+                {
+                  "key": "startDate",
+                  "value": "{{startDate}}"
+                },
+                {
+                  "key": "endDate",
+                  "value": "{{endDate}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Validation",
+      "item": [
+        {
+          "name": "Missing farmId — 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/starter/v2/reports/summary?startDate={{startDate}}&endDate={{endDate}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "starter",
+                "v2",
+                "reports",
+                "summary"
+              ],
+              "query": [
+                {
+                  "key": "startDate",
+                  "value": "{{startDate}}"
+                },
+                {
+                  "key": "endDate",
+                  "value": "{{endDate}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Missing dates — 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/starter/v2/reports/summary?farmId={{farmId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "starter",
+                "v2",
+                "reports",
+                "summary"
+              ],
+              "query": [
+                {
+                  "key": "farmId",
+                  "value": "{{farmId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Start after end — 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/starter/v2/reports/daily-trend?farmId={{farmId}}&startDate=2026-10-13&endDate=2026-10-01",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "starter",
+                "v2",
+                "reports",
+                "daily-trend"
+              ],
+              "query": [
+                {
+                  "key": "farmId",
+                  "value": "{{farmId}}"
+                },
+                {
+                  "key": "startDate",
+                  "value": "2026-10-13"
+                },
+                {
+                  "key": "endDate",
+                  "value": "2026-10-01"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Range over 92 days — 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/starter/v2/reports/pond-daily?farmId={{farmId}}&startDate=2026-01-01&endDate=2026-10-13",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "starter",
+                "v2",
+                "reports",
+                "pond-daily"
+              ],
+              "query": [
+                {
+                  "key": "farmId",
+                  "value": "{{farmId}}"
+                },
+                {
+                  "key": "startDate",
+                  "value": "2026-01-01"
+                },
+                {
+                  "key": "endDate",
+                  "value": "2026-10-13"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "pond-hourly with a range — 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/starter/v2/reports/pond-hourly?farmId={{farmId}}&startDate={{startDate}}&endDate={{endDate}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "starter",
+                "v2",
+                "reports",
+                "pond-hourly"
+              ],
+              "query": [
+                {
+                  "key": "farmId",
+                  "value": "{{farmId}}"
+                },
+                {
+                  "key": "startDate",
+                  "value": "{{startDate}}"
+                },
+                {
+                  "key": "endDate",
+                  "value": "{{endDate}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "pond-day without pondId — 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/starter/v2/reports/pond-day?farmId={{farmId}}&date={{date}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "starter",
+                "v2",
+                "reports",
+                "pond-day"
+              ],
+              "query": [
+                {
+                  "key": "farmId",
+                  "value": "{{farmId}}"
+                },
+                {
+                  "key": "date",
+                  "value": "{{date}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

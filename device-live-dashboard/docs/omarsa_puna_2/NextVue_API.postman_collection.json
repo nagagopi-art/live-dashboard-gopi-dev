@@ -1,0 +1,547 @@
+{
+  "info": {
+    "name": "NextVue Developer API",
+    "description": "API collection for NextVue platform integration. After running Login or Re-generate Token, the `token` variable is automatically saved and used in all subsequent requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://api-omarsa.nextvue.io/api",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "client_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "client_secret",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "farmId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "1. Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.token) {",
+                  "    pm.collectionVariables.set('token', res.token);",
+                  "    console.log('Token saved to collection variable.');",
+                  "}",
+                  "if (res.client_id) {",
+                  "    pm.collectionVariables.set('client_id', res.client_id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"puna2.omarsa@ax.com\",\n  \"password\": \"OmarsaPuna2\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth-platform/organizations/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth-platform", "organizations", "login"]
+            },
+            "description": "Authenticate with your organisation email/name and password. The token is automatically saved to the `token` collection variable after a successful response."
+          }
+        },
+        {
+          "name": "2. Re-generate Token (Client Credentials)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.token) {",
+                  "    pm.collectionVariables.set('token', res.token);",
+                  "    console.log('Token refreshed and saved to collection variable.');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_id\": \"{{client_id}}\",\n  \"client_secret\": \"{{client_secret}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth-platform/client/generateToken",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth-platform", "client", "generateToken"]
+            },
+            "description": "Use your client_id and client_secret to get a new token when the current one expires. No password required. The token is automatically saved."
+          }
+        },
+        {
+          "name": "3. Get Organisation Profile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.client && res.client.client_id) {",
+                  "    pm.collectionVariables.set('client_id', res.client.client_id);",
+                  "}",
+                  "if (res.client && res.client.client_secret) {",
+                  "    pm.collectionVariables.set('client_secret', res.client.client_secret);",
+                  "    console.log('client_id and client_secret saved to collection variables.');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth-platform/organizations/profile",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth-platform", "organizations", "profile"]
+            },
+            "description": "Returns organisation details and your API client credentials (client_id and client_secret). Run this once after login to save your credentials — they are automatically stored in collection variables."
+          }
+        },
+        {
+          "name": "4. Update Password",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current_password\": \"OldPassword123!\",\n  \"new_password\": \"NewPassword456@\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth-platform/organizations/password",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth-platform", "organizations", "password"]
+            },
+            "description": "Change your organisation account password. Requires your current password for verification. New password must be at least 8 characters with uppercase, lowercase, number, and special character."
+          }
+        },
+        {
+          "name": "5. Regenerate Client Secret",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.client_secret) {",
+                  "    pm.collectionVariables.set('client_secret', res.client_secret);",
+                  "    console.log('New client_secret saved. Store it securely — it will not be shown again.');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"YourPassword123!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth-platform/client/regenerate-secret",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth-platform", "client", "regenerate-secret"]
+            },
+            "description": "Rotate your client_secret. Requires your account password as confirmation. The new secret is returned once and automatically saved to the collection variable. The old secret is immediately invalidated."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Farms",
+      "item": [
+        {
+          "name": "4. Get Farms",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth-platform/client/farms",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth-platform", "client", "farms"]
+            },
+            "description": "Returns the list of farms (farmId + farmName) your API client has been granted access to. Use a farmId from this response as the required `farmId` query parameter on Get Devices, Get Dispensed Feed Grouped, Get Alarms List, Get Water Pumps, Get Water Pump Run Sessions, and Get Water Pump Readings."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Devices",
+      "item": [
+        {
+          "name": "5. Get Devices",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/devices/?farmId={{farmId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["devices", ""],
+              "query": [
+                {
+                  "key": "farmId",
+                  "value": "{{farmId}}",
+                  "description": "Required. One of the farm IDs from Get Farms."
+                }
+              ]
+            },
+            "description": "Returns all Feeder and Feedmon devices linked to your farm with their deviceId, pondId, pondName, and deviceType."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Alarms",
+      "item": [
+        {
+          "name": "7. Get Alarms List",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/alarms/list?start=2026-05-15T00:00:00&end=2026-05-15T23:59:59",
+              "host": ["{{baseUrl}}"],
+              "path": ["alarms", "list"],
+              "query": [
+                {
+                  "key": "start",
+                  "value": "2026-05-15T00:00:00",
+                  "description": "Start of the time range (ISO 8601 datetime)"
+                },
+                {
+                  "key": "end",
+                  "value": "2026-05-15T23:59:59",
+                  "description": "End of the time range (ISO 8601 datetime)"
+                },
+                {
+                  "key": "farmId",
+                  "value": "{{farmId}}",
+                  "description": "Required. One of the farm IDs from Get Farms."
+                }
+              ]
+            },
+            "description": "Returns all alarms for the farm within the given timestamp range, ordered by alarm_occurred_at descending. Includes resolution details (resolvedBy, resolvedAt) where available."
+          },
+          "response": [
+            {
+              "name": "200 OK — Alarms List",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "[\n  {\n    \"id\": 4231,\n    \"deviceId\": \"28:05:A5:78:E7:40\",\n    \"sensorType\": \"feeder\",\n    \"sensorLocationId\": \"eMD-Hn3zScGk4mkPvG-9V\",\n    \"sensorLocationName\": \"T1\",\n    \"farmId\": \"G0GPpMJoRjk5qPmp2rrlE\",\n    \"farmName\": \"Omarsa Puna 2 \",\n    \"pondId\": \"jw4QCUtjRiijfVSG8GIu-\",\n    \"pondName\": \"PD126\",\n    \"alarmTypeId\": 4,\n    \"alarmType\": \"Spinner Stopped\",\n    \"severity\": \"Critical\",\n    \"category\": \"FDS\",\n    \"subCategory\": \"Spinner Motor Under Voltage\",\n    \"alarmOccurredAt\": \"2026-06-17T04:40:59.000Z\",\n    \"faultValue\": \"\",\n    \"isAlarmResolved\": false,\n    \"date\": \"2026-06-16\",\n    \"epoch\": 1781671264,\n    \"createdAt\": \"2026-06-17T04:41:04.275Z\",\n    \"resolvedBy\": null,\n    \"resolvedAt\": null\n  }\n]",
+              "originalRequest": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": {
+                  "raw": "{{baseUrl}}/alarms/list?start=2026-06-17T00:00:00&end=2026-06-17T23:59:59",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["alarms", "list"],
+                  "query": [
+                    { "key": "start", "value": "2026-06-17T00:00:00" },
+                    { "key": "end", "value": "2026-06-17T23:59:59" }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Feed Data",
+      "item": [
+        {
+          "name": "6. Get Dispensed Feed Grouped",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/feeder-sensor/getDispensedFeedGrouped?start=2026-05-15T00:00:00&end=2026-05-15T23:59:59",
+              "host": ["{{baseUrl}}"],
+              "path": ["feeder-sensor", "getDispensedFeedGrouped"],
+              "query": [
+                {
+                  "key": "start",
+                  "value": "2026-05-15T00:00:00",
+                  "description": "Start of the time range (ISO 8601 datetime)"
+                },
+                {
+                  "key": "end",
+                  "value": "2026-05-15T23:59:59",
+                  "description": "End of the time range (ISO 8601 datetime)"
+                },
+                {
+                  "key": "farmId",
+                  "value": "{{farmId}}",
+                  "description": "Required. One of the farm IDs from Get Farms."
+                }
+              ]
+            },
+            "description": "Returns mode-wise feed dispensed (schedule, checktray, hydrophone) per feeder device for the given time range. Update start and end query params as needed."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Water Pumps",
+      "item": [
+        {
+          "name": "8. Get Water Pumps",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/water-pumps/?farmId={{farmId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["water-pumps", ""],
+              "query": [
+                {
+                  "key": "farmId",
+                  "value": "{{farmId}}",
+                  "description": "Required. One of the farm IDs from Get Farms."
+                }
+              ]
+            },
+            "description": "Returns all water pump (pumpmon) devices linked to your farm, walking the Water Pumping Station -> Water Pump Location -> Water Pump hierarchy. Each item has deviceId, pumpId, pumpName, pumpingStationId, and pumpingStationName."
+          },
+          "response": [
+            {
+              "name": "200 OK — Water Pumps",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "[\n  {\n    \"deviceId\": \"10:06:1C:07:D4:B0\",\n    \"pumpId\": \"wpl-uuid-001\",\n    \"pumpName\": \"Pump 1\",\n    \"pumpingStationId\": \"wps-uuid-001\",\n    \"pumpingStationName\": \"Main Pumping Station\"\n  }\n]",
+              "originalRequest": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": {
+                  "raw": "{{baseUrl}}/water-pumps/?farmId={{farmId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["water-pumps", ""],
+                  "query": [{ "key": "farmId", "value": "{{farmId}}" }]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "9. Get Water Pump Run Sessions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/water-pumps/run-sessions?start=2026-05-01&end=2026-05-07&farmId={{farmId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["water-pumps", "run-sessions"],
+              "query": [
+                {
+                  "key": "start",
+                  "value": "2026-05-01",
+                  "description": "Start of the range — local date YYYY-MM-DD (inclusive), bucketed in the farm's timezone."
+                },
+                {
+                  "key": "end",
+                  "value": "2026-05-07",
+                  "description": "End of the range — local date YYYY-MM-DD (inclusive), bucketed in the farm's timezone."
+                },
+                {
+                  "key": "farmId",
+                  "value": "{{farmId}}",
+                  "description": "Required. One of the farm IDs from Get Farms."
+                }
+              ]
+            },
+            "description": "Returns per-run pumping sessions for every water pump on your farm within the local-date range. Each session is one continuous pump run with duration, water pumped, per-hour rate, and engine RPM/temperature stats."
+          },
+          "response": [
+            {
+              "name": "200 OK — Water Pump Run Sessions",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "[\n  {\n    \"deviceId\": \"10:06:1C:07:D4:B0\",\n    \"pumpId\": \"wpl-uuid-001\",\n    \"pumpName\": \"Pump 1\",\n    \"pumpingStationId\": \"wps-uuid-001\",\n    \"pumpingStationName\": \"Main Pumping Station\",\n    \"sessionStart\": \"2026-05-03T06:12:44.000Z\",\n    \"startEpoch\": 1746252764,\n    \"endEpoch\": 1746270764,\n    \"durationSeconds\": 24312,\n    \"durationHours\": 6.753333333333333,\n    \"totalDieselConsumed\": 473.5,\n    \"dieselConsumptionPerHour\": 70.11640821027518,\n    \"maxRpm\": 1820,\n    \"avgRpm\": 1755.4,\n    \"maxEngineTemp\": 88,\n    \"avgEngineTemp\": 79.6\n  }\n]",
+              "originalRequest": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": {
+                  "raw": "{{baseUrl}}/water-pumps/run-sessions?start=2026-05-01&end=2026-05-07&farmId={{farmId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["water-pumps", "run-sessions"],
+                  "query": [
+                    { "key": "start", "value": "2026-05-01" },
+                    { "key": "end", "value": "2026-05-07" },
+                    { "key": "farmId", "value": "{{farmId}}" }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "10. Get Water Pump Readings",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/water-pumps/readings?start=2026-05-01T00:00:00&end=2026-05-07T23:59:59&farmId={{farmId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["water-pumps", "readings"],
+              "query": [
+                {
+                  "key": "start",
+                  "value": "2026-05-01T00:00:00",
+                  "description": "Start of the time range (ISO 8601 datetime)"
+                },
+                {
+                  "key": "end",
+                  "value": "2026-05-07T23:59:59",
+                  "description": "End of the time range (ISO 8601 datetime)"
+                },
+                {
+                  "key": "farmId",
+                  "value": "{{farmId}}",
+                  "description": "Required. One of the farm IDs from Get Farms."
+                },
+                {
+                  "key": "deviceId",
+                  "value": "",
+                  "description": "Optional. Water pump device ID from Get Water Pumps, to scope results to a single pump.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Returns raw sensor readings for water pumps on your farm within the given datetime range, one row per reading. Optionally scope to a single device with deviceId."
+          },
+          "response": [
+            {
+              "name": "200 OK — Water Pump Readings",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "[\n  {\n    \"deviceId\": \"10:06:1C:07:D4:B0\",\n    \"pumpId\": \"wpl-uuid-001\",\n    \"pumpName\": \"Pump 1\",\n    \"farmId\": \"G0GPpMJoRjk5qPmp2rrlE\",\n    \"dateTime\": \"2026-05-03T06:12:44.000Z\",\n    \"engineRpm\": 1820,\n    \"runHours\": 1452.6,\n    \"flow\": 68.4,\n    \"gallonsUse\": 12043.8,\n    \"gallonsIn\": 6100.2,\n    \"gallonsOut\": 5943.6,\n    \"oilPressure\": 42,\n    \"engineTemp\": 82\n  }\n]",
+              "originalRequest": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": {
+                  "raw": "{{baseUrl}}/water-pumps/readings?start=2026-05-01T00:00:00&end=2026-05-07T23:59:59&farmId={{farmId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["water-pumps", "readings"],
+                  "query": [
+                    { "key": "start", "value": "2026-05-01T00:00:00" },
+                    { "key": "end", "value": "2026-05-07T23:59:59" },
+                    { "key": "farmId", "value": "{{farmId}}" }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

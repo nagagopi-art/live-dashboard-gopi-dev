@@ -1,0 +1,1467 @@
+{
+  "info": {
+    "name": "Aeration Dashboard APIs v2 (tab-named)",
+    "description": "Backend APIs for the Aeration Dashboard. New endpoints are named after the tab they feed.\n\n**LIVE tab**\n- `GET /api/live-aeration/metrics/liveKpis?farmId|sectorId` - top KPI cells (NEW)\n- `GET /api/live-aeration/metrics/liveAdequacy?farmId|sectorId` - 'Is each pond getting enough aeration?' (NEW)\n- `GET /api/live-aeration/stats/hourly?farmId&date` - hourly chart + pond-uptime heatmap (EXTENDED, path unchanged)\n\n**DAY SHEET (pond drawer)**\n- `GET /api/live-aeration/stats/daySheetSegments?pondId&date` - whole-day per-aerator timeline (NEW). Reads the pre-computed `iot.aerator_sessions_bucket` (see `aggregations/aerator-sessions-bucket-view.sql`), so it returns 500 until that file has been run and `computeAeratorSessionsBucketJob` has populated the day. A session is one ON -> first-OFF cycle; the rule tracks the switch only, so faults are not surfaced (the table still stores `fault_seconds` for later).\n- `GET /api/live-aeration/stats/daySheetHeader?pondId&date` - drawer header: breadcrumb, meta line, AVG RUN TIME / HP-HOURS / DO NOW (NEW). No pond chip list (the caller already has it), no FAULT TIME (no source) and no POWER (client-side tariff maths). `doc` is derived live from the stocking date, so it is populated for any stocked pond rather than only netted ones.\n- `GET /api/live-aeration/stats/hourlyByAerator?pondId&date&hour` - the 14:00-14:59 breakdown (existing)\n\n**REPORTS tab**\n- `GET /api/live-aeration/stats/?farmId&startDate&endDate` - trend + pond x day heatmap (existing)\n- `GET /api/live-aeration/stats/bySector?farmId&date` - sector rollup (existing)\n\nPre-existing paths were deliberately NOT renamed: `/metrics`, `/metrics/farmStatus`, `/stats/hourly`, `/stats/hourlyByAerator`, `/stats/`, `/stats/bySector`. `/stats/hourly` feeds three screens, so no single tab name fits it.\n\n**Heads up:** `liveKpis` returns 500 until sections 1-3 of `aggregations/aerator-offline-sessions-view.sql` are run (it reads `iot.aerator_sessions`). Every other request works without it.\n\n**Scoping the two LIVE endpoints (`liveKpis`, `liveAdequacy`):** `farmId` and `sectorId` are interchangeable entry points - send either one. `sectorId` alone resolves its owning farm, so `farmId` is optional whenever a sector is given. Sending both keeps `farmId` authoritative and applies `sectorId` purely as a filter. Sending neither is the only 400. An unknown `farmId` or `sectorId` returns an empty payload (200), not 404.\n\nAll routes are GET and unauthenticated. `tz` is a HEADER, not a query param.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_postman_id": "dc3283f3-0364-44cc-bb02-0bd0058157c9"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "farmId",
+      "value": "4c130818-d3d2-424f-a4cb-b7ae59508cc1",
+      "type": "string",
+      "description": "'Testing Ecuador' — the only farm with doc AND biomass AND aerator readings all populated. Alternatives: lK9xpwQXfP4SRPAfIEy_5 (COE, 86 aerators + doc + DO but NO biomass — its crops have no nettings), Ajv6Uqy0lvBw39VlDqGX9 (SeaGate, aerators only, zero crops so doc/biomass are correctly null)."
+    },
+    {
+      "key": "pondId",
+      "value": "UngbYp8ZFuOw5M5A5_dw7",
+      "type": "string",
+      "description": "Pond C3 on the Testing Ecuador farm — 4 aerators, ~2000 samples/day, so daySheetSegments returns real runs. Same farm as farmId above."
+    },
+    {
+      "key": "date",
+      "value": "2026-08-30",
+      "type": "string"
+    },
+    {
+      "key": "startDate",
+      "value": "2026-08-24",
+      "type": "string"
+    },
+    {
+      "key": "hour",
+      "value": "14",
+      "type": "string"
+    },
+    {
+      "key": "tz",
+      "value": "Asia/Kolkata",
+      "type": "string",
+      "description": "MUST match the farm's own timezone (Neo4j Farm.timezone) — it sets the local-day boundary for 'today' and for date filtering. Testing Ecuador and COE are Asia/Kolkata; SeaGate is America/Guayaquil. A mismatched tz can zero out uptimeHoursToday."
+    },
+    {
+      "key": "sectorId",
+      "value": "3qaB7gN37xVyyt9WrBfpA",
+      "type": "string",
+      "description": "Sector C on the Testing Ecuador farm — the only sector with aggregated data on 2026-08-31 (ponds C2 and C3). farmStatus overwrites this with its first sector, which may have no data."
+    }
+  ],
+  "item": [
+    {
+      "name": "1. LIVE + REPORTS tabs",
+      "item": [
+        {
+          "name": "GET /metrics/liveKpis — KPI cells (NEW)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "tz",
+                "value": "{{tz}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/live-aeration/metrics/liveKpis?farmId={{farmId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "live-aeration",
+                "metrics",
+                "liveKpis"
+              ],
+              "query": [
+                {
+                  "key": "farmId",
+                  "value": "{{farmId}}"
+                }
+              ]
+            },
+            "description": "Feeds the top KPI cells. A SEPARATE endpoint from GET /metrics (which stays farm-wide and unchanged) because this one is sector-aware — the dashboard's sector pills filter every cell.\n\nReturns the six farm-wide fields (totalAerators, runningAerators, totalHp, runningHp, totalUptimeHours, totalHpToday) PLUS pondsAerating, pondsTotal, offlineStarters.\n\n'Active faults' cell was dropped, so no fault fields.\n\nReturns 500 until iot.aerator_sessions exists (run aggregations/aerator-offline-sessions-view.sql)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 500) {",
+                  "    pm.test('500 — expected only if iot.aerator_sessions does not exist yet', function () {",
+                  "        console.log('Body:', pm.response.text());",
+                  "        pm.expect.fail('Run sections 1-2 of aggregations/aerator-offline-sessions-view.sql, then retry.');",
+                  "    });",
+                  "    return;",
+                  "}",
+                  "",
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "",
+                  "pm.test('the six farm-wide fields are present', function () {",
+                  "    ['totalAerators','runningAerators','totalHp','runningHp','totalUptimeHours','totalHpToday']",
+                  "        .forEach(k => pm.expect(b, k).to.have.property(k));",
+                  "});",
+                  "",
+                  "pm.test('the three new KPI fields are present', function () {",
+                  "    ['pondsAerating','pondsTotal','offlineStarters'].forEach(k => pm.expect(b).to.have.property(k));",
+                  "});",
+                  "",
+                  "pm.test('pondsAerating <= pondsTotal', () => pm.expect(b.pondsAerating).to.be.at.most(b.pondsTotal));",
+                  "pm.test('offlineStarters <= pondsTotal', () => pm.expect(b.offlineStarters).to.be.at.most(b.pondsTotal));",
+                  "pm.test('runningAerators <= totalAerators', () => pm.expect(b.runningAerators).to.be.at.most(b.totalAerators));",
+                  "pm.test('no fault fields (Active faults was dropped)', function () {",
+                  "    pm.expect(b).to.not.have.property('activeFaults');",
+                  "    pm.expect(b).to.not.have.property('faultCount');",
+                  "});",
+                  "",
+                  "// Save farm-level totals so the sector-filtered request can compare against them.",
+                  "pm.collectionVariables.set('farmTotalAerators', b.totalAerators);",
+                  "pm.collectionVariables.set('farmPondsTotal', b.pondsTotal);",
+                  "console.log('KPI:', JSON.stringify(b, null, 2));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /metrics/liveKpis — sector filtered",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "tz",
+                "value": "{{tz}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/live-aeration/metrics/liveKpis?farmId={{farmId}}&sectorId={{sectorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "live-aeration",
+                "metrics",
+                "liveKpis"
+              ],
+              "query": [
+                {
+                  "key": "farmId",
+                  "value": "{{farmId}}"
+                },
+                {
+                  "key": "sectorId",
+                  "value": "{{sectorId}}"
+                }
+              ]
+            },
+            "description": "Sector pills on the dashboard — this is why /liveKpis exists separately from /metrics.\n\nSet the {{sectorId}} variable first: run 'GET /metrics/farmStatus' (folder 3), which auto-populates it. Skips itself if sectorId is empty."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('sectorId')) {",
+                  "    console.log('SKIPPED: set the sectorId variable from farmStatus first.');",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "const farmTotal = Number(pm.collectionVariables.get('farmTotalAerators'));",
+                  "pm.test('sector subset is not larger than the farm', function () {",
+                  "    pm.expect(b.totalAerators).to.be.at.most(farmTotal);",
+                  "    pm.expect(b.pondsTotal).to.be.at.most(Number(pm.collectionVariables.get('farmPondsTotal')));",
+                  "});",
+                  "pm.test('pondsAerating <= pondsTotal', () => pm.expect(b.pondsAerating).to.be.at.most(b.pondsTotal));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /stats/hourly — chart + heatmap (EXTENDED)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "tz",
+                "value": "{{tz}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/live-aeration/stats/hourly?farmId={{farmId}}&date={{date}}&sectorId=&pondId=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "live-aeration",
+                "stats",
+                "hourly"
+              ],
+              "query": [
+                {
+                  "key": "farmId",
+                  "value": "{{farmId}}"
+                },
+                {
+                  "key": "date",
+                  "value": "{{date}}"
+                },
+                {
+                  "key": "sectorId",
+                  "value": "{{sectorId}}",
+                  "disabled": true,
+                  "description": "Optional scope — all ponds in one sector. Works without farmId."
+                },
+                {
+                  "key": "pondId",
+                  "value": "{{pondId}}",
+                  "disabled": true,
+                  "description": "Optional scope — one pond, or several comma-separated. Works without farmId."
+                }
+              ]
+            },
+            "description": "Serves BOTH the 'how many aerators were on, hour by hour' chart AND the 'pond uptime today by hour' heatmap AND the day sheet's hour-by-hour grid.\n\nKeyed by hour 0-23, each an array of ponds.\nPer pond: uptime, hp, aeratorsOn (avg concurrent, fractional), aeratorsTotal, maxDO, minDO.\n\n**Only `date` is mandatory.** Scope is any ONE of farmId / sectorId / pondId — most specific wins. So the day sheet can call it with just pondId+date. Supplying several intersects them, so a pondId outside the given farm/sector returns {} instead of that pond's data.\n\nHEADS UP on missing hours: this reads iot.aerator_hourly_aggregations, filled by a cron at minute 5 for the just-completed hour only. Missed hours are never backfilled and the current incomplete hour is absent by design — so a partial hour range means gaps in the aggregation table, not a bug here. On farm 4c130818… only Sector C (3qaB7gN37xVyyt9WrBfpA), ponds C2/C3, had data on 2026-08-31, hours 11-16."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "const hours = Object.keys(b);",
+                  "",
+                  "pm.test('response is keyed by hour', () => pm.expect(hours.length).to.be.above(0, 'no hourly data — check date/tz'));",
+                  "",
+                  "let checked = 0, offenders = [];",
+                  "hours.forEach(hr => b[hr].forEach(p => {",
+                  "    checked++;",
+                  "    if (!('aeratorsOn' in p) || !('aeratorsTotal' in p)) offenders.push(`hr${hr}/${p.pondName}: missing new fields`);",
+                  "    if (p.aeratorsOn > p.aeratorsTotal + 0.01) offenders.push(`hr${hr}/${p.pondName}: aeratorsOn ${p.aeratorsOn} > aeratorsTotal ${p.aeratorsTotal}`);",
+                  "}));",
+                  "",
+                  "pm.test(`new fields present and aeratorsOn <= aeratorsTotal (${checked} pond-hours)`, function () {",
+                  "    pm.expect(offenders, offenders.slice(0, 5).join(' | ')).to.be.empty;",
+                  "});",
+                  "",
+                  "pm.test('aeratorsOn/aeratorsTotal tracks the existing uptime %', function () {",
+                  "    const bad = [];",
+                  "    hours.forEach(hr => b[hr].forEach(p => {",
+                  "        if (!p.aeratorsTotal) return;",
+                  "        const derived = p.aeratorsOn / p.aeratorsTotal * 100;",
+                  "        // Both come from the same uptime seconds, so they should agree closely.",
+                  "        // uptime is capped at 100 and averaged, so allow a small tolerance.",
+                  "        if (Math.abs(derived - p.uptime) > 2) bad.push(`hr${hr}/${p.pondName}: derived ${derived.toFixed(1)} vs uptime ${p.uptime}`);",
+                  "    }));",
+                  "    pm.expect(bad, bad.slice(0, 5).join(' | ')).to.be.empty;",
+                  "});",
+                  "",
+                  "const sample = b[hours[0]][0];",
+                  "console.log('sample pond-hour:', JSON.stringify(sample, null, 2));",
+                  "// Total concurrency for the first hour — this is the bar chart's y value.",
+                  "console.log(`hour ${hours[0]} total aeratorsOn:`, b[hours[0]].reduce((s, p) => s + p.aeratorsOn, 0).toFixed(2));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /stats/ — REPORTS KPI tiles (summary default-on)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "tz",
+                "value": "{{tz}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/live-aeration/stats/?farmId={{farmId}}&startDate={{startDate}}&endDate={{date}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "live-aeration",
+                "stats",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "farmId",
+                  "value": "{{farmId}}"
+                },
+                {
+                  "key": "startDate",
+                  "value": "{{startDate}}"
+                },
+                {
+                  "key": "endDate",
+                  "value": "{{date}}"
+                },
+                {
+                  "key": "targetPct",
+                  "value": "85",
+                  "disabled": true,
+                  "description": "threshold for pondsBelowTarget (default 85)"
+                },
+                {
+                  "key": "summary",
+                  "value": "false",
+                  "disabled": true,
+                  "description": "tick to OMIT summary and get only the raw {date:[ponds]} grid"
+                }
+              ]
+            },
+            "description": "REPORTS tab -> the 3 KPI tiles. `summary` is returned by DEFAULT; tick ?summary=false to omit it.\n\nFORMULA -- avgUptimePct is IDENTICAL to /stats/hourlyByAerator so the two screens never disagree:\n    SUM(uptime seconds) / reportingAerators / (86400 * days) * 100\ni.e. 'the average REPORTING aerator ran X% of the window'. Aerator-equal, NOT HP-weighted.\n\nKNOWN LIMITATION (inherited from hourlyByAerator): the divisor is aerators that HAVE aggregation rows, not aerators installed. On COE (86 installed, 6 reporting) this reads 46.95%; dividing by installed would read 3.28%. Sanity-check the reporting count before trusting a high number.\n\nTile mapping:\n- AVG UPTIME -> avgUptimePct\n- PONDS BELOW TARGET -> pondsBelowTarget/pondsTotal, weakestPond{pondName,pct}, targetPct\n- AERATOR-HOURS LOST -> aeratorHoursLost\n\nNo period-over-period delta: the 'vs previous N days' line is not backed by the API. ENERGY & COST and FAULTS LOGGED are absent by design -- no kVAh or tariff in the schema, and nothing records why an aerator switched."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "",
+                  "pm.test('summary returned by default, alongside the date grid', function () {",
+                  "    pm.expect(b).to.have.property('summary');",
+                  "    pm.expect(Object.keys(b).filter(k => k !== 'summary').length, 'date keys').to.be.above(0);",
+                  "});",
+                  "",
+                  "const s = b.summary;",
+                  "pm.test('summary has EXACTLY the 7 tile fields -- nothing extra', function () {",
+                  "    const want = ['days','avgUptimePct','pondsTotal','pondsBelowTarget',",
+                  "                  'weakestPond','targetPct','aeratorHoursLost'].sort();",
+                  "    pm.expect(Object.keys(s).sort()).to.eql(want);",
+                  "});",
+                  "",
+                  "pm.test('removed fields stay removed', function () {",
+                  "    ['deltaPts','aeratorHoursLostPerDay','previous','hpHours','installedHp',",
+                  "     'capacityHpHours','avgUptimePctUnweighted','ponds'].forEach(k =>",
+                  "        pm.expect(s, k).to.not.have.property(k));",
+                  "});",
+                  "",
+                  "pm.test('per-pond rows keep the pre-existing 6 keys -- no internals leaked', function () {",
+                  "    const row = Object.entries(b).filter(([k]) => k !== 'summary')[0][1][0];",
+                  "    pm.expect(Object.keys(row).sort()).to.eql(['hp','maxDO','minDO','pondId','pondName','uptime']);",
+                  "});",
+                  "",
+                  "pm.test('AVG UPTIME tile', () => pm.expect(s.avgUptimePct).to.be.within(0, 100));",
+                  "",
+                  "pm.test('PONDS BELOW TARGET tile', function () {",
+                  "    pm.expect(s.pondsBelowTarget).to.be.at.most(s.pondsTotal);",
+                  "    if (s.pondsTotal > 0) {",
+                  "        pm.expect(s.weakestPond).to.have.property('pondName');",
+                  "        pm.expect(s.weakestPond.pct).to.be.within(0, 100);",
+                  "    }",
+                  "});",
+                  "",
+                  "pm.test('AERATOR-HOURS LOST tile', () => pm.expect(s.aeratorHoursLost).to.be.at.least(0));",
+                  "",
+                  "console.log('TILES -> uptime', s.avgUptimePct + '% | below target',",
+                  "    s.pondsBelowTarget + '/' + s.pondsTotal, '| weakest', s.weakestPond && s.weakestPond.pondName,",
+                  "    '| aer-h lost', s.aeratorHoursLost);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. LIVE tab + DAY SHEET (new)",
+      "item": [
+        {
+          "name": "GET /metrics/liveAdequacy — adequacy table (NEW)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "tz",
+                "value": "{{tz}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/live-aeration/metrics/liveAdequacy?farmId={{farmId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "live-aeration",
+                "metrics",
+                "liveAdequacy"
+              ],
+              "query": [
+                {
+                  "key": "farmId",
+                  "value": "{{farmId}}"
+                }
+              ]
+            },
+            "description": "'Is each pond getting enough aeration?' — pond level (was farm/sector level before).\n\nBare array, matching the table's columns exactly: POND, DOC, BIOMASS, HP ON, DO NOW, UPTIME TODAY.\nPer pond: pondId, pondName, sectorId, sectorName, doc, biomass, hpOn, doNow, uptimeHoursToday.\n\nNO hpNeeded — requested_hp is user-entered and defaults to 0, so it can't be a target.\nNO stockingDensity / aeratorsOn / aeratorsTotal / doAt — no column for them.\nHarvested ponds appear with doc: null rather than being dropped."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "",
+                  "pm.test('bare array (live-aeration envelope convention)', () => pm.expect(b).to.be.an('array'));",
+                  "pm.test('has ponds', () => pm.expect(b.length).to.be.above(0));",
+                  "",
+                  "pm.test('every pond has exactly the table columns', function () {",
+                  "    const keys = ['pondId','pondName','sectorId','sectorName','doc','biomass','hpOn','doNow','uptimeHoursToday'];",
+                  "    const bad = [];",
+                  "    b.forEach(p => keys.forEach(k => { if (!(k in p)) bad.push(`${p.pondName || p.pondId}: missing ${k}`); }));",
+                  "    pm.expect(bad, bad.slice(0, 5).join(' | ')).to.be.empty;",
+                  "});",
+                  "",
+                  "pm.test('fields with no UI column are NOT returned', function () {",
+                  "    const unwanted = ['hpNeeded','hpInstalled','stockingDensity','aeratorsOn','aeratorsTotal','doAt'];",
+                  "    const bad = [];",
+                  "    b.forEach(p => unwanted.forEach(k => { if (k in p) bad.push(`${p.pondName}: unexpected ${k}`); }));",
+                  "    pm.expect(bad, bad.slice(0, 5).join(' | ')).to.be.empty;",
+                  "});",
+                  "",
+                  "pm.test('hpOn is a non-negative number', function () {",
+                  "    const bad = b.filter(p => typeof p.hpOn !== 'number' || p.hpOn < 0).map(p => `${p.pondName}: ${p.hpOn}`);",
+                  "    pm.expect(bad, bad.join(' | ')).to.be.empty;",
+                  "});",
+                  "",
+                  "pm.test(\"uptimeHoursToday is within a day's range\", function () {",
+                  "    const bad = b.filter(p => p.uptimeHoursToday < 0 || p.uptimeHoursToday > 24.5).map(p => `${p.pondName}: ${p.uptimeHoursToday}h`);",
+                  "    pm.expect(bad, bad.join(' | ')).to.be.empty;",
+                  "});",
+                  "",
+                  "const harvested = b.filter(p => p.doc === null);",
+                  "console.log(`ponds: ${b.length}, harvested (doc null): ${harvested.length}`);",
+                  "console.table(b.map(p => ({ pond: p.pondName, doc: p.doc, biomass: p.biomass, hpOn: p.hpOn, doNow: p.doNow, uptimeH: p.uptimeHoursToday })));",
+                  "",
+                  "// Carry a pond into the farmStatus cross-check below.",
+                  "if (b.length) {",
+                  "    pm.collectionVariables.set('adequacyPondId', b[0].pondId);",
+                  "    pm.collectionVariables.set('adequacyHpOn', b[0].hpOn);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /stats/daySheetSegments — day-sheet timeline (NEW)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "tz",
+                "value": "{{tz}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/live-aeration/stats/daySheetSegments?pondId={{pondId}}&date={{date}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "live-aeration",
+                "stats",
+                "daySheetSegments"
+              ],
+              "query": [
+                {
+                  "key": "pondId",
+                  "value": "{{pondId}}"
+                },
+                {
+                  "key": "date",
+                  "value": "{{date}}"
+                }
+              ]
+            },
+            "description": "Day sheet: 'Whole day · actual running duration per aerator' — one bar row per aerator, with the RUN and STARTS columns.\n\niot.aerator rows are periodic SAMPLES, not edge events, so runs are gap-filled from consecutive samples and gaps >= 1h are dropped (device offline). Faulted samples are excluded, so a fault shows as a GAP, not a red segment.\n\nSegment boundaries land on sample timestamps — precise to the reporting interval, not the second."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test('shape', function () {",
+                  "    pm.expect(b).to.include.keys('pondId', 'pondName', 'date', 'aerators');",
+                  "    pm.expect(b.aerators).to.be.an('array');",
+                  "});",
+                  "// Served from iot.aerator_sessions_bucket. A session is one ON -> first-OFF",
+                  "// cycle; the rule tracks the switch only, so faults are not surfaced.",
+                  "pm.test('per-aerator fields', function () {",
+                  "    b.aerators.forEach(a => {",
+                  "        pm.expect(a).to.include.keys('locationId', 'locationName', 'hp', 'starts', 'runSeconds', 'segments');",
+                  "        pm.expect(a.starts).to.eql(a.segments.length);",
+                  "    });",
+                  "});",
+                  "pm.test('faults are not exposed', function () {",
+                  "    b.aerators.forEach(a => {",
+                  "        pm.expect(a).to.not.have.property('faultSeconds');",
+                  "        a.segments.forEach(s => pm.expect(s).to.not.have.property('faultSeconds'));",
+                  "    });",
+                  "});",
+                  "pm.test('segments carry isOngoing / isSplit', function () {",
+                  "    b.aerators.forEach(a => a.segments.forEach(s => {",
+                  "        pm.expect(s).to.include.keys('startsAt', 'endsAt', 'durationSeconds', 'isOngoing', 'isSplit');",
+                  "    }));",
+                  "});",
+                  "pm.test('runSeconds equals the sum of its segments', function () {",
+                  "    b.aerators.forEach(a => {",
+                  "        const sum = a.segments.reduce((t, s) => t + s.durationSeconds, 0);",
+                  "        pm.expect(a.runSeconds).to.be.closeTo(Math.round(sum), 1);",
+                  "    });",
+                  "});",
+                  "pm.test('no session exceeds 24 h', function () {",
+                  "    b.aerators.forEach(a => a.segments.forEach(s => pm.expect(s.durationSeconds).to.be.at.most(86400)));",
+                  "});",
+                  "pm.test('ongoing segments have endsAt null', function () {",
+                  "    b.aerators.forEach(a => a.segments.forEach(s => {",
+                  "        if (s.isOngoing) pm.expect(s.endsAt).to.be.null;",
+                  "    }));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /stats/daySheetHeader — drawer header strip (NEW)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "tz",
+                "value": "{{tz}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/live-aeration/stats/daySheetHeader?pondId={{pondId}}&date={{date}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "live-aeration",
+                "stats",
+                "daySheetHeader"
+              ],
+              "query": [
+                {
+                  "key": "pondId",
+                  "value": "{{pondId}}"
+                },
+                {
+                  "key": "date",
+                  "value": "{{date}}"
+                }
+              ]
+            },
+            "description": "Day sheet: 'Whole day · actual running duration per aerator' — one bar row per aerator, with the RUN and STARTS columns.\n\niot.aerator rows are periodic SAMPLES, not edge events, so runs are gap-filled from consecutive samples and gaps >= 1h are dropped (device offline). Faulted samples are excluded, so a fault shows as a GAP, not a red segment.\n\nSegment boundaries land on sample timestamps — precise to the reporting interval, not the second."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test('identity + breadcrumb fields', function () {",
+                  "    pm.expect(b).to.include.keys('pondId', 'pondName', 'date', 'sectorName', 'farmName');",
+                  "});",
+                  "pm.test('no pond chip list — the caller already has it', function () {",
+                  "    pm.expect(b).to.not.have.property('ponds');",
+                  "});",
+                  "pm.test('meta line fields present (null allowed when no crop/netting)', function () {",
+                  "    pm.expect(b).to.include.keys('acres', 'doc', 'abw', 'biomass', 'aeratorsTotal');",
+                  "    pm.expect(b.aeratorsTotal).to.be.a('number');",
+                  "});",
+                  "// doc is derived live from stockingDate, so it is present for any stocked",
+                  "// pond -- not just ones that have been netted.",
+                  "pm.test('doc is a number or null, never 0-for-missing', function () {",
+                  "    if (b.doc !== null) pm.expect(b.doc).to.be.a('number').and.to.be.at.least(0);",
+                  "});",
+                  "pm.test('abw is null rather than 0 when unmeasured', function () {",
+                  "    if (b.abw !== null) pm.expect(b.abw).to.be.above(0);",
+                  "});",
+                  "pm.test('the three stat tiles', function () {",
+                  "    pm.expect(b.avgRunHours).to.be.a('number');",
+                  "    pm.expect(b.hpHours).to.be.a('number');",
+                  "    pm.expect(b).to.have.property('doNow');",
+                  "});",
+                  "pm.test('faultTime and power are NOT returned', function () {",
+                  "    pm.expect(b).to.not.have.property('faultSeconds');",
+                  "    pm.expect(b).to.not.have.property('power');",
+                  "});",
+                  "pm.test('avgRunHours never exceeds 24 h', () => pm.expect(b.avgRunHours).to.be.at.most(24));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Pre-existing (must not break)",
+      "item": [
+        {
+          "name": "GET /metrics — original, MUST be unchanged",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "tz",
+                "value": "{{tz}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/live-aeration/metrics?farmId={{farmId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "live-aeration",
+                "metrics"
+              ],
+              "query": [
+                {
+                  "key": "farmId",
+                  "value": "{{farmId}}"
+                }
+              ]
+            },
+            "description": "The pre-existing farm-wide endpoint. The dashboard KPI work moved to /metrics/liveKpis specifically so THIS contract stays untouched for its existing consumers.\n\nMust return exactly six fields, ignore sectorId, and never 500 on a missing iot.aerator_sessions (it does not read that table)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "",
+                  "pm.test('exactly the six original fields — no additions', function () {",
+                  "    const expected = ['totalAerators','runningAerators','totalHp','runningHp','totalUptimeHours','totalHpToday'].sort();",
+                  "    pm.expect(Object.keys(b).sort()).to.eql(expected);",
+                  "});",
+                  "",
+                  "pm.test('the KPI-only fields did NOT leak in here', function () {",
+                  "    ['pondsAerating','pondsTotal','offlineStarters'].forEach(k => pm.expect(b).to.not.have.property(k));",
+                  "});",
+                  "",
+                  "// The six shared fields must agree with /metrics/liveKpis for the same farm.",
+                  "pm.sendRequest({",
+                  "    url: pm.variables.replaceIn('{{baseUrl}}/api/live-aeration/metrics/liveKpis?farmId={{farmId}}'),",
+                  "    method: 'GET',",
+                  "    header: { tz: pm.variables.replaceIn('{{tz}}') }",
+                  "}, function (err, resp) {",
+                  "    if (err || resp.code !== 200) { console.log('skipped /kpis comparison:', err || resp.code); return; }",
+                  "    const k = resp.json();",
+                  "    pm.test('/metrics and /metrics/liveKpis agree on the shared fields', function () {",
+                  "        ['totalAerators','runningAerators','totalHp','runningHp','totalHpToday'].forEach(f =>",
+                  "            pm.expect(k[f], f).to.be.closeTo(b[f], 0.02));",
+                  "        pm.expect(k.totalUptimeHours, 'totalUptimeHours').to.be.closeTo(b.totalUptimeHours, 0.02);",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /metrics/farmStatus — live pond grid",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "tz",
+                "value": "{{tz}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/live-aeration/metrics/farmStatus?farmId={{farmId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "live-aeration",
+                "metrics",
+                "farmStatus"
+              ],
+              "query": [
+                {
+                  "key": "farmId",
+                  "value": "{{farmId}}"
+                }
+              ]
+            },
+            "description": "'Live now' pond grid (alongside the websocket). Untouched by this work.\n\nRun this FIRST if you want to test sector filtering — it gives you sectorId values, and it auto-saves the first one into the {{sectorId}} variable."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test('nested sector -> pond -> aerators', function () {",
+                  "    pm.expect(b).to.have.property('sectors').that.is.an('array');",
+                  "});",
+                  "",
+                  "// Only fill sectorId if it is empty -- don't clobber a sector the user",
+                  "// deliberately chose (the pre-set one is the sector that actually has data).",
+                  "if (b.sectors && b.sectors.length) {",
+                  "    if (!pm.collectionVariables.get('sectorId')) {",
+                  "        pm.collectionVariables.set('sectorId', b.sectors[0].sectorId);",
+                  "        console.log('sectorId variable set to:', b.sectors[0].sectorId);",
+                  "    }",
+                  "    console.log('available sectors:', b.sectors.map(s => `${s.sectorName}=${s.sectorId}`).join(', '));",
+                  "}",
+                  "",
+                  "// Cross-check: farmStatus per-pond running counts should match liveAdequacy's.",
+                  "const wantPond = pm.collectionVariables.get('adequacyPondId');",
+                  "if (wantPond) {",
+                  "    const ponds = (b.sectors || []).flatMap(s => s.ponds || []);",
+                  "    const p = ponds.find(x => x.pondId === wantPond);",
+                  "    if (p) {",
+                  "        pm.test(`hpOn cross-check vs liveAdequacy for pond ${p.pondName}`, function () {",
+                  "            pm.expect(p.runningHp, 'runningHp vs adequacy hpOn').to.be.closeTo(Number(pm.collectionVariables.get('adequacyHpOn')), 0.05);",
+                  "        });",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /stats/hourlyByAerator — hour breakdown",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "tz",
+                "value": "{{tz}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/live-aeration/stats/hourlyByAerator?pondId={{pondId}}&date={{date}}&hour={{hour}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "live-aeration",
+                "stats",
+                "hourlyByAerator"
+              ],
+              "query": [
+                {
+                  "key": "pondId",
+                  "value": "{{pondId}}"
+                },
+                {
+                  "key": "date",
+                  "value": "{{date}}"
+                },
+                {
+                  "key": "hour",
+                  "value": "{{hour}}"
+                }
+              ]
+            },
+            "description": "Day sheet's '14:00 – 14:59' hour breakdown (per-aerator minute bars). Untouched.\n\nAlso the source for the AVG RUN TIME tile."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test('per-aerator hp/uptime/uptimeSeconds', function () {",
+                  "    pm.expect(b).to.have.property('aerators').that.is.an('array');",
+                  "    b.aerators.forEach(a => ['hp','uptime','uptimeSeconds'].forEach(k => pm.expect(a, a.locationName).to.have.property(k)));",
+                  "});",
+                  "pm.test('uptimeSeconds never exceeds one hour', function () {",
+                  "    const bad = b.aerators.filter(a => a.uptimeSeconds > 3600).map(a => `${a.locationName}: ${a.uptimeSeconds}s`);",
+                  "    pm.expect(bad, bad.join(' | ')).to.be.empty;",
+                  "});",
+                  "console.log(`hour ${b.hour}: pond uptime ${b.uptime}%, hp ${b.hp}, aerators ${b.aerators.length}`);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /stats/bySector — REPORTS tab",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "tz",
+                "value": "{{tz}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/live-aeration/stats/bySector?farmId={{farmId}}&date={{date}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "live-aeration",
+                "stats",
+                "bySector"
+              ],
+              "query": [
+                {
+                  "key": "farmId",
+                  "value": "{{farmId}}"
+                },
+                {
+                  "key": "date",
+                  "value": "{{date}}"
+                }
+              ]
+            },
+            "description": "REPORTS tab, sector rollup. Untouched."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('array of sectors', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /stats/ — REPORTS date range",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "tz",
+                "value": "{{tz}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/live-aeration/stats/?farmId={{farmId}}&startDate={{startDate}}&endDate={{date}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "live-aeration",
+                "stats",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "farmId",
+                  "value": "{{farmId}}"
+                },
+                {
+                  "key": "startDate",
+                  "value": "{{startDate}}"
+                },
+                {
+                  "key": "endDate",
+                  "value": "{{date}}"
+                }
+              ]
+            },
+            "description": "REPORTS tab, daily series over a range. Untouched."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test('keyed by date', () => pm.expect(b).to.be.an('object'));",
+                  "console.log('dates returned:', Object.keys(b).join(', '));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /stats/?summary=false — raw grid only",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "tz",
+                "value": "{{tz}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/live-aeration/stats/?farmId={{farmId}}&startDate={{startDate}}&endDate={{date}}&summary=false",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "live-aeration",
+                "stats",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "farmId",
+                  "value": "{{farmId}}"
+                },
+                {
+                  "key": "startDate",
+                  "value": "{{startDate}}"
+                },
+                {
+                  "key": "endDate",
+                  "value": "{{date}}"
+                },
+                {
+                  "key": "summary",
+                  "value": "false"
+                }
+              ]
+            },
+            "description": "Opt out of the summary. Returns only {date: [ponds]} -- the shape /stats/ had before, for any consumer that does not want the extra key."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test('summary omitted when summary=false', () => pm.expect(b).to.not.have.property('summary'));",
+                  "pm.test('every key is a date with a pond array', function () {",
+                  "    Object.entries(b).forEach(([k, v]) => {",
+                  "        pm.expect(k, 'key ' + k).to.match(/^\\d{4}-\\d{2}-\\d{2}$/);",
+                  "        pm.expect(v).to.be.an('array');",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Validation (400 handling)",
+      "item": [
+        {
+          "name": "400 — liveAdequacy with neither farmId nor sectorId",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/live-aeration/metrics/liveAdequacy",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "live-aeration",
+                "metrics",
+                "liveAdequacy"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));",
+                  "pm.test('names both accepted params', function () {",
+                  "    const err = pm.response.json().error;",
+                  "    pm.expect(err).to.contain('farmId');",
+                  "    pm.expect(err).to.contain('sectorId');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "200 — /stats/hourly with pondId and NO farmId",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "tz",
+                "value": "{{tz}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/live-aeration/stats/hourly?pondId={{pondId}}&date={{date}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "live-aeration",
+                "stats",
+                "hourly"
+              ],
+              "query": [
+                {
+                  "key": "pondId",
+                  "value": "{{pondId}}"
+                },
+                {
+                  "key": "date",
+                  "value": "{{date}}"
+                }
+              ]
+            },
+            "description": "farmId is NOT required — pondId alone is a sufficient scope. This is what the day sheet calls."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200, not a 400 about farmId', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test('returns only the requested pond', function () {",
+                  "    const names = new Set();",
+                  "    Object.values(b).forEach(arr => arr.forEach(p => names.add(p.pondId)));",
+                  "    pm.expect([...names], 'pondIds in response').to.have.lengthOf.at.most(1);",
+                  "});",
+                  "console.log('hours returned:', Object.keys(b).join(', ') || '(none — check date)');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "400 — /stats/hourly with no scope at all",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "tz",
+                "value": "{{tz}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/live-aeration/stats/hourly?date={{date}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "live-aeration",
+                "stats",
+                "hourly"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{date}}"
+                }
+              ]
+            },
+            "description": "date alone is not enough — one of farmId / sectorId / pondId is still needed to know which ponds to report on."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));",
+                  "pm.test('says which scope params are accepted', function () {",
+                  "    const e = pm.response.json().error;",
+                  "    pm.expect(e).to.contain('farmId');",
+                  "    pm.expect(e).to.contain('pondId');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "400 — /stats/hourly without date",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "tz",
+                "value": "{{tz}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/live-aeration/stats/hourly?farmId={{farmId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "live-aeration",
+                "stats",
+                "hourly"
+              ],
+              "query": [
+                {
+                  "key": "farmId",
+                  "value": "{{farmId}}"
+                }
+              ]
+            },
+            "description": "date is the only truly mandatory param."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));",
+                  "pm.test('names date', () => pm.expect(pm.response.json().error).to.contain('date'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "400 — daySheetSegments without date",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/live-aeration/stats/daySheetSegments?pondId={{pondId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "live-aeration",
+                "stats",
+                "daySheetSegments"
+              ],
+              "query": [
+                {
+                  "key": "pondId",
+                  "value": "{{pondId}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));",
+                  "pm.test('names the missing params', () => pm.expect(pm.response.json().error).to.contain('date'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "200 + [] — liveAdequacy for unknown farm",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "tz",
+                "value": "{{tz}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/live-aeration/metrics/liveAdequacy?farmId=does-not-exist",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "live-aeration",
+                "metrics",
+                "liveAdequacy"
+              ],
+              "query": [
+                {
+                  "key": "farmId",
+                  "value": "does-not-exist"
+                }
+              ]
+            },
+            "description": "House convention: empty result is 200 with [] — never 404."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200, not 404 (house convention)', () => pm.response.to.have.status(200));",
+                  "pm.test('empty array', () => pm.expect(pm.response.json()).to.eql([]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "200 — liveAdequacy with sectorId only (no farmId)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/live-aeration/metrics/liveAdequacy?sectorId={{sectorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "live-aeration",
+                "metrics",
+                "liveAdequacy"
+              ],
+              "query": [
+                {
+                  "key": "sectorId",
+                  "value": "{{sectorId}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('is an array', () => pm.expect(pm.response.json()).to.be.an('array'));",
+                  "// farmId is derivable from sectorId, so this must equal the farmId+sectorId call.",
+                  "pm.test('every row belongs to the requested sector', function () {",
+                  "    const want = pm.variables.get('sectorId');",
+                  "    pm.response.json().forEach(r => pm.expect(r.sectorId).to.eql(want));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "200 + [] — liveAdequacy for unknown sectorId",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/live-aeration/metrics/liveAdequacy?sectorId=does-not-exist",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "live-aeration",
+                "metrics",
+                "liveAdequacy"
+              ],
+              "query": [
+                {
+                  "key": "sectorId",
+                  "value": "does-not-exist"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200, not 400/404', () => pm.response.to.have.status(200));",
+                  "pm.test('empty array', () => pm.expect(pm.response.json()).to.eql([]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "200 — liveKpis with sectorId only (no farmId)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/live-aeration/metrics/liveKpis?sectorId={{sectorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "live-aeration",
+                "metrics",
+                "liveKpis"
+              ],
+              "query": [
+                {
+                  "key": "sectorId",
+                  "value": "{{sectorId}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('has KPI keys', function () {",
+                  "    pm.expect(pm.response.json()).to.include.keys('totalAerators', 'runningAerators', 'pondsTotal');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "400 — daySheetHeader without date",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "tz",
+                "value": "{{tz}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/live-aeration/stats/daySheetHeader?pondId={{pondId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "live-aeration",
+                "stats",
+                "daySheetHeader"
+              ],
+              "query": [
+                {
+                  "key": "pondId",
+                  "value": "{{pondId}}"
+                }
+              ]
+            },
+            "description": "Day sheet: 'Whole day · actual running duration per aerator' — one bar row per aerator, with the RUN and STARTS columns.\n\niot.aerator rows are periodic SAMPLES, not edge events, so runs are gap-filled from consecutive samples and gaps >= 1h are dropped (device offline). Faulted samples are excluded, so a fault shows as a GAP, not a red segment.\n\nSegment boundaries land on sample timestamps — precise to the reporting interval, not the second."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));",
+                  "pm.test('names the missing params', () => pm.expect(pm.response.json().error).to.contain('date'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "200 + {} — daySheetHeader for unknown pond",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "tz",
+                "value": "{{tz}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/live-aeration/stats/daySheetHeader?pondId=does-not-exist&date={{date}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "live-aeration",
+                "stats",
+                "daySheetHeader"
+              ],
+              "query": [
+                {
+                  "key": "pondId",
+                  "value": "does-not-exist"
+                },
+                {
+                  "key": "date",
+                  "value": "{{date}}"
+                }
+              ]
+            },
+            "description": "Day sheet: 'Whole day · actual running duration per aerator' — one bar row per aerator, with the RUN and STARTS columns.\n\niot.aerator rows are periodic SAMPLES, not edge events, so runs are gap-filled from consecutive samples and gaps >= 1h are dropped (device offline). Faulted samples are excluded, so a fault shows as a GAP, not a red segment.\n\nSegment boundaries land on sample timestamps — precise to the reporting interval, not the second."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200, not 404', () => pm.response.to.have.status(200));",
+                  "pm.test('empty object', () => pm.expect(pm.response.json()).to.eql({}));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

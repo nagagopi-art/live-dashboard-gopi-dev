@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pond Performance Report</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: a pond-review worksheet. Summary first, then the farm summary, then the full pond table. Definitions open from the info button at the top right. */
+:root{
+  --bg:#f3f6f6;--surface:#ffffff;--surface-2:#e8eef0;--fg:#14262e;--fg-2:#4a5d66;--fg-3:#6d7f87;--line:#d4dee1;--accent:#0d5c6e;--accent-soft:#d9ecf0;
+  --series-1:#2a78d6;--series-2:#eb6834;--band:#e3ebee;
+  --warn:#8a5a00;--warn-bg:#fbefd2;--crit:#a32626;--crit-bg:#fbe3e1;--info:#2c5d6b;--info-bg:#deecef;
+  --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;--body:"Barlow","Segoe UI",Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1a1f;--surface:#16242a;--surface-2:#1e2f36;--fg:#e8f0f2;--fg-2:#a9bbc2;--fg-3:#8598a0;--line:#2b3e46;--accent:#6fc3d4;--accent-soft:#1c3a43;
+  --series-1:#3987e5;--series-2:#d95926;--band:#1e2f36;
+  --warn:#eec36c;--warn-bg:#3a2d10;--crit:#f4a29d;--crit-bg:#431d1b;--info:#9fd0dc;--info-bg:#1c3a43;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1a1f;--surface:#16242a;--surface-2:#1e2f36;--fg:#e8f0f2;--fg-2:#a9bbc2;--fg-3:#8598a0;--line:#2b3e46;--accent:#6fc3d4;--accent-soft:#1c3a43;
+  --series-1:#3987e5;--series-2:#d95926;--band:#1e2f36;
+  --warn:#eec36c;--warn-bg:#3a2d10;--crit:#f4a29d;--crit-bg:#431d1b;--info:#9fd0dc;--info-bg:#1c3a43;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font:400 15px/1.5 var(--body);margin:0}
+.wrap{max-width:1560px;margin:0 auto;padding-inline:clamp(16px,3vw,40px);padding-block:28px 56px;display:grid;gap:32px}
+.wrap>*{min-width:0}
+#content{display:grid;gap:32px}
+#content>*{min-width:0}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4vw,44px);font-weight:700;line-height:1.05}
+h2{font-size:26px;font-weight:600;line-height:1.15}
+h3{font-size:19px;font-weight:600}
+p{margin:0;max-width:75ch}
+.sub{color:var(--fg-2)}
+.small{font-size:13px;color:var(--fg-2)}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+header>div{display:grid;gap:6px;min-width:0}
+section{display:grid;gap:14px}
+section>*{min-width:0}
+.banner{border-radius:6px;padding:14px 18px;display:grid;gap:6px}
+.banner.load{background:var(--surface);border:1px solid var(--line)}
+.banner.err{background:var(--crit-bg);color:var(--fg)}
+.kpis{display:flex;flex-wrap:wrap;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.kpi{flex:1 1 170px;background:var(--surface);padding:14px 18px;display:grid;gap:2px;align-content:start}
+.kpi b{font:600 32px/1.1 var(--display);font-variant-numeric:tabular-nums}
+.kpi span{font-size:13px;color:var(--fg-2)}
+button:focus-visible,select:focus-visible,input:focus-visible,th:focus-visible,tr:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px;display:grid;gap:12px;align-content:start}
+.panel>*{min-width:0}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--fg-2)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+input,select{font:500 14px var(--body);color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:6px 8px;min-height:34px}
+.bars{display:grid;gap:12px}
+.bar-row{display:grid;grid-template-columns:minmax(96px,150px) minmax(0,1fr);gap:10px;align-items:center}
+.bar-name{font-size:13px;font-weight:500;line-height:1.2}
+.bar-name small{display:block;color:var(--fg-3);font-weight:400;font-size:12px}
+.bar-track{display:grid;gap:2px}
+.bar-line{display:flex;align-items:center;gap:6px;font-size:12px;font-variant-numeric:tabular-nums;color:var(--fg-2);min-height:15px}
+.bar{height:12px;border-radius:0 4px 4px 0;min-width:2px;flex:none}
+.bar.a{background:var(--series-1)}
+.scroll{overflow:auto;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+table{border-collapse:separate;border-spacing:0;font-size:14px;font-variant-numeric:tabular-nums;width:100%}
+th{font:600 14px/1.15 var(--display);letter-spacing:.02em;text-align:right;padding:9px 10px;background:var(--surface-2);color:var(--fg);border-bottom:1px solid var(--line);vertical-align:bottom;white-space:normal;min-width:74px}
+td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th.l,td.l{text-align:left}
+#pondWrap{max-height:78vh}
+#pond th{position:sticky;top:0;z-index:2;cursor:pointer;user-select:none}
+#pond th:hover{color:var(--accent)}
+#pond th[aria-sort="descending"]::after{content:" ▼";font-size:10px}
+#pond th[aria-sort="ascending"]::after{content:" ▲";font-size:10px}
+#pond th:first-child{left:0;z-index:3;min-width:150px;border-right:1px solid var(--line)}
+#pond td:first-child{position:sticky;left:0;background:var(--surface);z-index:1;border-right:1px solid var(--line)}
+.pn{font-weight:600}
+.ps{display:block;font-size:12px;color:var(--fg-3);font-weight:400;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+#pond tr.group td{background:var(--accent-soft);font-weight:600;text-align:left;padding:7px 10px;position:static}
+tr.group td span{position:sticky;left:10px;display:inline-block;white-space:normal;max-width:calc(100vw - 72px)}
+tr.group small{font-weight:400;color:var(--fg-2);margin-left:8px;font-size:13px}
+.na{color:var(--fg-3)}
+.pill{display:inline-block;padding:1px 7px;border-radius:3px;font-size:12px;font-weight:500;margin:1px 3px 1px 0;background:var(--info-bg);color:var(--info);white-space:nowrap}
+.pill.off{background:var(--surface-2);color:var(--fg-2)}
+#pond tr.inactive td{color:var(--fg-3)}
+#pond tr.inactive .pn{color:var(--fg-2)}
+.num-w{color:var(--warn);font-weight:600}
+.num-c{color:var(--crit);font-weight:600}
+.touch{display:inline-block;min-width:24px;text-align:center;border-radius:3px;padding:0 5px;font-weight:700;background:var(--warn-bg);color:var(--warn)}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.filters label{display:grid;gap:3px;font-size:12px;color:var(--fg-2);font-weight:500}
+.filters input,.filters select{max-width:100%}
+.filters select{max-width:220px}
+.ranges{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px 20px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+.ranges[hidden]{display:none}
+.ranges>p{grid-column:1/-1}
+.fcards-wrap{display:grid;gap:8px}
+.fcards{display:flex;flex-wrap:wrap;gap:8px}
+.fcard{flex:1 1 150px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px 12px;display:grid;gap:2px;align-content:start;min-width:0}
+.fcard b{font:600 22px/1.1 var(--display);font-variant-numeric:tabular-nums}
+.fcard>span{font-size:13px;color:var(--fg-2)}
+#pond tr.group{cursor:pointer}
+.grp-toggle{appearance:none;border:0;background:none;color:inherit;font:inherit;padding:2px 4px 2px 0;cursor:pointer}
+.grp-toggle i{display:inline-block;width:14px;font-style:normal;color:var(--fg-2)}
+.cols-panel{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px 16px;display:grid;gap:10px}
+.cols-panel[hidden]{display:none}
+.cols-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.cols-actions div{display:flex;gap:8px}
+.collist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:4px 16px}
+.collist li{display:flex;align-items:center;gap:6px;padding:3px 6px;border:1px solid var(--line);border-radius:4px;background:var(--surface);font-size:14px;min-width:0}
+.collist li[draggable="true"]{cursor:grab}
+.collist li.dragging{opacity:.4}
+.collist li.over{border-color:var(--accent);background:var(--accent-soft)}
+.collist li.off .col-name{color:var(--fg-3)}
+.collist .grip{color:var(--fg-3);user-select:none;flex:none;width:12px}
+.collist label{display:flex;align-items:center;gap:6px;flex:1;min-width:0;cursor:pointer}
+.collist input{min-height:0;flex:none;width:16px;height:16px;margin:0}
+.col-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.col-move{appearance:none;flex:none;width:28px;height:28px;border:1px solid var(--line);border-radius:4px;background:none;color:var(--fg);cursor:pointer;font-size:14px;line-height:1}
+.col-move:hover:not(:disabled){border-color:var(--accent)}
+.col-move:disabled{opacity:.35;cursor:not-allowed}
+.range{display:grid;gap:3px;font-size:12px;color:var(--fg-2);font-weight:500;min-width:0}
+.range>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.range input{width:100%;min-width:0;font-variant-numeric:tabular-nums}
+.ghost{appearance:none;background:none;border:1px solid var(--line);color:var(--fg);font:500 14px var(--body);border-radius:4px;padding:6px 12px;min-height:34px;cursor:pointer}
+.ghost:hover{border-color:var(--accent)}
+.ghost:disabled{opacity:.5;cursor:not-allowed;border-color:var(--line)}
+.count{font-size:14px;color:var(--fg-2);margin-left:auto;align-self:center}
+#farm tbody tr{cursor:pointer}
+#farm tbody tr:hover td{background:var(--accent-soft)}
+#farm tfoot td{font-weight:700;border-top:2px solid var(--line);border-bottom:0}
+#pond tbody tr.pond-row{cursor:pointer}
+#pond tbody tr.pond-row:hover td{background:var(--accent-soft)}
+#pond tbody tr.pond-row.sel td{background:var(--accent-soft);font-weight:600}
+#drawer{position:fixed;z-index:25;top:0;right:0;bottom:0;width:min(1120px,100vw);overflow:auto;background:var(--bg);border-left:1px solid var(--fg-3);box-shadow:-6px 0 20px rgba(0,0,0,.2);outline:none}
+#drawer[hidden]{display:none}
+#drawerHead{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:16px 18px 12px;padding-right:56px;display:grid;gap:2px}
+#drawerHead h2{font-size:30px}
+#drawerClose{appearance:none;position:absolute;top:12px;right:12px;width:36px;height:36px;border:0;background:none;color:var(--fg-2);font-size:24px;line-height:1;cursor:pointer;border-radius:4px}
+#drawerClose:hover{color:var(--accent)}
+#drawerBody{padding:16px 18px 32px;display:grid;gap:18px}
+#drawerBody>*{min-width:0}
+.dkpis .kpi{flex-basis:150px}
+.dkpis .kpi b{font-size:26px}
+.dvals{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));column-gap:24px}
+.dvals>div{display:flex;justify-content:space-between;gap:16px;padding:6px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.dvals dt{color:var(--fg-2);font-size:14px}
+.dvals dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+#dDays{max-height:340px}
+#dDays th{position:sticky;top:0;z-index:1;min-width:0}
+#dDays td{white-space:nowrap}
+.dchart{width:100%;display:block}
+.dchart text{fill:var(--fg-2);font:12px var(--body)}
+.dchart .val{fill:var(--fg);font-weight:600}
+#infoBtn{appearance:none;flex:none;display:inline-grid;place-items:center;width:32px;height:32px;padding:0;border:1px solid var(--fg-3);border-radius:50%;background:var(--surface);color:var(--fg);font:italic 600 17px/1 Georgia,"Times New Roman",serif;cursor:pointer}
+#infoBtn:hover,#infoBtn[aria-expanded="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+#infoBox{position:fixed;z-index:30;top:16px;right:16px;width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;background:var(--surface);color:var(--fg);border:1px solid var(--fg-3);border-radius:6px;padding:16px 18px;display:grid;gap:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);font-size:14px;line-height:1.45;outline:none}
+#infoBox[hidden]{display:none}
+#infoBox h2{padding-right:28px}
+#infoBox section{gap:6px}
+#infoBox dl{margin:0;display:grid;gap:8px}
+#infoBox dt{font-weight:600}
+#infoBox dd{margin:0;color:var(--fg-2)}
+#infoClose{appearance:none;position:absolute;top:6px;right:6px;width:26px;height:26px;border:0;background:none;color:var(--fg-2);font-size:18px;line-height:1;cursor:pointer;border-radius:4px}
+#infoClose:hover{color:var(--accent)}
+#tip{position:fixed;z-index:60;pointer-events:none;background:var(--fg);color:var(--bg);font-size:13px;line-height:1.35;padding:6px 9px;border-radius:4px;max-width:260px;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1>Pond Performance Report</h1>
+    <p class="sub" id="subtitle">Every pond on an active farm.</p>
+  </div>
+  <button id="infoBtn" type="button" aria-label="Definitions" title="Definitions" aria-haspopup="dialog" aria-expanded="false" hidden>i</button>
+</header>
+
+<div class="banner load" id="loading" role="status">
+  <strong>Loading the latest data from each server…</strong>
+  <span class="small">This can take up to a minute.</span>
+</div>
+<div class="banner err" id="failed" role="alert" hidden>
+  <strong>The report could not load.</strong>
+  <span class="small" id="failedMsg"></span>
+  <div><button class="ghost" type="button" onclick="location.reload()">Try again</button></div>
+</div>
+<div class="banner err" id="partial" role="alert" hidden></div>
+
+<div id="content" hidden>
+<div class="kpis" id="kpis"></div>
+
+<section aria-labelledby="h-farm">
+  <h2 id="h-farm">Farm summary</h2>
+  <p class="small">Select a farm to filter the pond table. Totals only add ponds with a value.</p>
+  <div class="scroll"><table id="farm"></table></div>
+</section>
+
+<section aria-labelledby="h-pond">
+  <h2 id="h-pond">All ponds</h2>
+  <div class="filters">
+    <label for="fQ">Find a pond<input id="fQ" type="search" placeholder="e.g. PD039"></label>
+    <label for="fFarm">Farm<select id="fFarm"></select></label>
+    <label for="fSector">Sector<select id="fSector"></select></label>
+    <label for="fStatus">Status<select id="fStatus"></select></label>
+    <button class="ghost" id="moreFilters" type="button" aria-expanded="false" aria-controls="fRanges">Column filters</button>
+    <button class="ghost" id="expandAll" type="button">Expand all</button>
+    <button class="ghost" id="collapseAll" type="button">Collapse all</button>
+    <button class="ghost" id="colsBtn" type="button" aria-expanded="false" aria-controls="fCols">Columns</button>
+    <button class="ghost" id="clear" type="button">Clear filters</button>
+    <button class="ghost" id="download" type="button">Download Excel</button>
+    <span class="count" id="count" aria-live="polite"></span>
+  </div>
+  <div class="ranges" id="fRanges" hidden></div>
+  <div class="cols-panel" id="fCols" hidden></div>
+  <p class="small" id="downloadMsg" role="status" hidden></p>
+  <div class="fcards-wrap" id="farmCards"></div>
+  <div class="scroll" id="pondWrap"><table id="pond"></table></div>
+</section>
+
+</div>
+</div>
+<div id="tip" hidden></div>
+<aside id="drawer" aria-labelledby="drawerTitle" tabindex="-1" hidden><div id="drawerHead"><button id="drawerClose" type="button" aria-label="Close pond details">×</button><h2 id="drawerTitle"></h2><p class="small" id="drawerSub"></p></div><div id="drawerBody" aria-live="polite"></div></aside>
+<div id="infoBox" role="dialog" aria-labelledby="infoTitle" tabindex="-1" hidden><button id="infoClose" type="button" aria-label="Close">×</button><h2 id="infoTitle">Definitions</h2><div id="infoBody" style="display:grid;gap:14px"></div></div>
+
+<script>
+// Fetches fresh data on every page load. ?api=<base url> points the page at another server.
+const DEFAULT_API_BASE = 'https://dev-api.nextvue.io';
+const API_BASE = (new URLSearchParams(location.search).get('api') || DEFAULT_API_BASE).replace(/\/+$/, '');
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NA='<span class="na">–</span>';
+const n0=v=>Number(v).toLocaleString('en-US',{maximumFractionDigits:0});
+const fx=(v,d=0)=>v==null?NA:Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const SERVER_LABEL={nextvue:'NextVue',omarsa:'Omarsa',jazadco:'Jazadco'};
+const serverLabel=s=>SERVER_LABEL[s]||s;
+const shortD=d=>{const[y,m,dd]=d.split('-').map(Number);return new Date(Date.UTC(y,m-1,dd)).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})};
+const fullD=d=>{const[y,m,dd]=d.split('-').map(Number);return new Date(Date.UTC(y,m-1,dd)).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})};
+
+let DATA=null;
+const isActive=r=>r.pondStatus==='Active';
+const est=r=>r.weeklyFeedEstimate;
+const estLabel=()=>`Weekly Feed Estimation (${DATA.assumptions.growthGramsPerWeek}g) (kg)`;
+const hasFlag=(r,code)=>r.flags.some(f=>f.code===code);
+const INFO={
+ pondName:'Pond name, with its sector below it.',
+ pondStatus:'Active when the pond has an active crop. Inactive ponds show no data, even if a feeder dispensed there in the week.',
+ hectares:'Pond area: acres on the pond record × 0.404686.',
+ shrimpPerSqM:'Current Survival ÷ (Hectares × 10,000), rounded to a whole number. It reflects the latest netting date, and ponds with no netting use the stocking count. Blank when Current Survival is blank.',
+ doc:"Days from the stocking date to today, both in the farm's timezone.",
+ nettingDoc:'Latest netting date minus stocking date, in farm-local days.',
+ abw:'Latest netting ABW. Ponds with no netting show stocking ABW.',
+ awg:'Weekly gain stored on the latest netting, as used on the app dashboards.',
+ initialStocking:"Count stocked on the crop's stocking record. Shown in red when under 1,000, which is treated as wrong: Current Survival and the estimate are blank, and the stored E.Biomass and E.FCR are not meaningful.",
+ currentSurvival:'Estimated live count at the latest netting. Ponds with no netting use the stocking count.',
+ survivalPct:"Current Survival ÷ Initial Stocking, so ponds with no netting show 100%. Ponds with a wrong stocking count use the netting's survival rate.",
+ weeklyFeed:'Pond feed over the 7-day feed week. An adjusted feed entry replaces dispensed feed for that day. AquaBot feed is not included.',
+ est:()=>`Current Survival × ${DATA.assumptions.growthGramsPerWeek} ÷ 1000.`,
+ weeklyMaxFeed:'Highest single-day feed in the feed week.',
+ weeklyMinFeed:'Lowest single-day feed in the feed week, ignoring days with no feed.',
+ eFcr:'FCR stored on the latest netting. It will not equal Total Feed ÷ E.Biomass. Blank for ponds with no netting, because stocking records hold no FCR. Highlighted when outside 0.3 to 3, which usually means feed history is incomplete or a netting entry is wrong.',
+ eBiomass:'Biomass stored on the latest netting, so it reflects the latest netting date, not today. Ponds with no netting use stocking count × stocking ABW ÷ 1000.',
+ totalFeed:'Feed from stocking through the end of the feed week.',
+ touchedMaxFeedDays:()=>`Days in the feed week the pond fed at least ${Math.round(DATA.assumptions.touchRatio*100)}% of that day's max feed. Daily max feed adds up the feeders: hydrophone and check tray use the feeder's day limit, and schedule adds up its slots, matching the max feed in the feed-dispensed API.`,
+ salinity:'Latest pond observation above 0, otherwise the value on the pond record. Hover a value to see its source. A dash means none is recorded.',
+ feedType:'The feed type with the most kilograms dispensed over the whole crop, from stocking to the end of the feed week, taken from the routine slot behind each feed record. +1 means one other type was also used; hover to see each share. A dash means the pond has no feed recorded, or its slots name no feed type.',
+ latestNettingDate:'Date of the latest netting on the active crop, with the days since it in brackets, counted in the farm\'s timezone. For example, 20th Oct (14) was 14 days ago.',
+ daysFed:'Days in the feed week with feed above 0. Highlighted when the pond missed at least one day.',
+ feedToNettingDate:'Feed from the stocking date through the latest netting date.',
+ farmPonds:'All ponds on the farm.',
+ farmActive:'Ponds with an active crop.',
+ farmInactive:'Ponds with no active crop.',
+ farmFed:'Ponds with any feed in the feed week.',
+ farmNetting:'Ponds whose active crop has at least one netting.',
+ farmSalinity:'Ponds with a salinity value above 0.'};
+// DOC and Netting Date DOC both count farm-local days from stocking, so their gap is the farm-local days since netting.
+const daysSinceNetting=r=>r.doc!=null&&r.nettingDoc!=null?r.doc-r.nettingDoc:null;
+const ordinal=n=>{const t=n%100;return n+(t>=11&&t<=13?'th':({1:'st',2:'nd',3:'rd'})[n%10]||'th')};
+const nettingDateText=r=>{if(!r.latestNettingDate)return NA;const [y,m,d]=r.latestNettingDate.split('-').map(Number);const dt=new Date(Date.UTC(y,m-1,d));
+ const mon=dt.toLocaleDateString('en-US',{month:'short',timeZone:'UTC'});const days=daysSinceNetting(r);
+ return `${ordinal(d)} ${mon}${y===new Date().getFullYear()?'':' '+y}${days==null?'':` (${days})`}`};
+const COLS=[
+ {k:'pondName',label:'Pond',l:1,get:r=>r.pondName,text:1},
+ {k:'pondStatus',label:'Status',l:1,text:1,get:r=>r.pondStatus,show:r=>isActive(r)?'Active':'<span class="pill off">Inactive</span>'},
+ {k:'hectares',label:'Hectares',get:r=>r.hectares,show:r=>fx(r.hectares,2)},
+ {k:'doc',label:'DOC',get:r=>r.doc,show:r=>fx(r.doc)},
+ {k:'nettingDoc',label:'Netting Date DOC',get:r=>r.nettingDoc,show:r=>fx(r.nettingDoc)},
+ {k:'abw',label:'ABW (g)',get:r=>r.abw,show:r=>fx(r.abw,2)},
+ {k:'awg',label:'AWG (g/week)',get:r=>r.awg,show:r=>fx(r.awg,2)},
+ {k:'initialStocking',label:'Initial Stocking',get:r=>r.initialStocking,show:r=>hasFlag(r,'stocking_invalid')?`<span class="num-c">${fx(r.initialStocking)}</span>`:fx(r.initialStocking)},
+ {k:'currentSurvival',label:'Current Survival',get:r=>r.currentSurvival,show:r=>fx(r.currentSurvival)},
+ {k:'survivalPct',label:'Survival %',get:r=>r.survivalPct,show:r=>r.survivalPct==null?NA:(r.survivalPct*100).toFixed(1)+'%'},
+ {k:'shrimpPerSqM',label:'Shrimp per m²',get:r=>r.shrimpPerSqM==null?null:Math.round(r.shrimpPerSqM),show:r=>fx(r.shrimpPerSqM==null?null:Math.round(r.shrimpPerSqM))},
+ {k:'weeklyFeed',label:'Actual Weekly Feed (kg)',get:r=>r.weeklyFeed,show:r=>fx(r.weeklyFeed)},
+ {k:'est',label:estLabel,get:est,show:r=>fx(est(r))},
+ {k:'weeklyMaxFeed',label:'Weekly Max Feed (kg)',get:r=>r.weeklyMaxFeed,show:r=>fx(r.weeklyMaxFeed)},
+ {k:'weeklyMinFeed',label:'Weekly Min Feed (kg)',get:r=>r.weeklyMinFeed,show:r=>fx(r.weeklyMinFeed)},
+ {k:'eFcr',label:'E.FCR',get:r=>r.eFcr,show:r=>r.eFcr==null?NA:`<span class="${hasFlag(r,'efcr_unusual')?'num-w':''}">${fx(r.eFcr,2)}</span>`},
+ {k:'eBiomass',label:'E.Biomass (kg)',get:r=>r.eBiomass,show:r=>fx(r.eBiomass)},
+ {k:'totalFeed',label:'Total Feed (kg)',get:r=>r.totalFeed,show:r=>fx(r.totalFeed)},
+ {k:'touchedMaxFeedDays',label:'Times Touched Max Feed (Last 7 Days)',get:r=>r.touchedMaxFeedDays,show:r=>r.touchedMaxFeedDays>=3?`<span class="touch">${r.touchedMaxFeedDays}</span>`:fx(r.touchedMaxFeedDays)},
+ {k:'salinity',label:'Salinity (ppt)',get:r=>r.salinity,show:r=>r.salinity==null?NA:`<span title="${esc(r.salinitySource||'')}">${fx(r.salinity,1)}</span>`},
+ {k:'feedType',label:'Feed Type (Most Used)',l:1,text:1,get:r=>r.feedType,show:r=>{if(!r.feedType)return NA;const all=sum(r.feedTypes,t=>t.kg);const tip=r.feedTypes.map(t=>`${t.name}: ${all?Math.round(t.kg/all*100):0}%`).join(', ');return `<span title="${esc(tip)}">${esc(r.feedType)}${r.feedTypes.length>1?` <span class="na">+${r.feedTypes.length-1}</span>`:''}</span>`}},
+ {k:'latestNettingDate',label:'Latest Netting Date',get:r=>r.latestNettingDate,show:nettingDateText,text:1},
+ {k:'daysFed',label:'Days Fed (of 7)',get:r=>r.daysFed,show:r=>r.daysFed>0&&r.daysFed<7?`<span class="num-w">${r.daysFed}</span>`:fx(r.daysFed)},
+ {k:'feedToNettingDate',label:'Feed to Netting Date (kg)',get:r=>r.feedToNettingDate,show:r=>fx(r.feedToNettingDate)}];
+const COL_STORE='pondPerformanceColumns';
+const defaultColLayout=()=>({order:COLS.map(c=>c.k),hidden:[]});
+const loadColLayout=()=>{const base=defaultColLayout();try{const saved=JSON.parse(localStorage.getItem(COL_STORE));if(!saved||!Array.isArray(saved.order))return base;
+  // Columns added since the layout was saved come back at their usual place; removed ones are dropped.
+  const order=[...new Set(saved.order)].filter(k=>k!=='pondName'&&base.order.includes(k));
+  base.order.forEach((k,i)=>{if(k!=='pondName'&&!order.includes(k))order.splice(Math.max(0,i-1),0,k)});
+  return {order:['pondName',...order],hidden:(Array.isArray(saved.hidden)?saved.hidden:[]).filter(k=>k!=='pondName'&&order.includes(k))}}catch{return base}};
+let colLayout=loadColLayout();
+const saveColLayout=()=>{try{localStorage.setItem(COL_STORE,JSON.stringify(colLayout))}catch{}};
+const visibleCols=()=>colLayout.order.filter(k=>!colLayout.hidden.includes(k)).map(k=>COLS.find(c=>c.k===k));
+const emptyFilters=()=>({farm:'',sector:'',status:'',q:'',ranges:{}});
+const state={...emptyFilters(),sort:null,dir:1};
+const collapsedFarms=new Set();
+const collapseAllFarms=()=>{for(const r of DATA.ponds)collapsedFarms.add(key(r))};
+const key=r=>r.serverName+'|'+r.farmName;
+const natural=(a,b)=>String(a??'').localeCompare(String(b??''),undefined,{numeric:true});
+const sum=(a,f)=>a.reduce((t,x)=>t+(Number(f(x))||0),0);
+
+function renderHeader(){
+ const periods=[...new Set(DATA.ponds.map(r=>r.weekStart+'|'+r.weekEnd))].sort();
+ const generated=new Date(DATA.generatedAt).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'});
+ let week='';
+ if(periods.length===1){const[s,e]=periods[0].split('|');week=` Feed week ${shortD(s)} to ${fullD(e)} (7 complete farm-local days).`}
+ else if(periods.length>1){const[s,e]=periods[periods.length-1].split('|');week=` Feed week ending ${fullD(e)} (${shortD(s)} start); farms in earlier timezones end a day sooner.`}
+ $('subtitle').textContent=`Every pond on an active farm.${week} Loaded ${generated}.`;
+}
+function renderPartial(){
+ const bad=DATA.servers.filter(s=>s.status!=='ok');
+ if(!bad.length)return;
+ $('partial').hidden=false;
+ $('partial').innerHTML=`<strong>${esc(bad.map(s=>serverLabel(s.serverName)).join(' and '))} could not load, so ${bad.length>1?'their':'its'} ponds are missing below.</strong>${bad.map(s=>`<span class="small">${esc(serverLabel(s.serverName))}: ${esc(s.error||'unknown error')}</span>`).join('')}<div><button class="ghost" type="button" onclick="location.reload()">Try again</button></div>`;
+}
+function renderKpis(){const R=DATA.ponds;const farms=new Set(R.map(key)).size;
+ const items=[[R.length,`ponds across ${farms} active farms`],[R.filter(isActive).length,'ponds with an active crop'],[R.filter(r=>r.daysFed>0).length,'ponds fed this week'],[n0(sum(R,r=>r.weeklyFeed)/1000)+' t','actual weekly feed'],[n0(sum(R,r=>r.eBiomass)/1000)+' t','E.Biomass, from latest netting or stocking'],[n0(sum(R,r=>r.touchedMaxFeedDays)),'pond-days at max feed']];
+ $('kpis').innerHTML=items.map(([v,l])=>`<div class="kpi"><b>${v}</b><span>${esc(l)}</span></div>`).join('')}
+const options=(allLabel,items)=>`<option value="">${esc(allLabel)}</option>`+items.map(([v,l,n])=>`<option value="${esc(v)}">${esc(l)} (${n})</option>`).join('');
+const countBy=(rows,get)=>{const m=new Map();for(const r of rows){const v=get(r);if(v!=null&&v!=='')m.set(v,(m.get(v)||0)+1)}return m};
+const valueOptions=(rows,get)=>[...countBy(rows,get)].sort((a,b)=>natural(a[0],b[0])).map(([v,n])=>[v,v,n]);
+// Sectors follow the chosen farm, since the same sector name repeats across farms.
+function renderSectors(){const rows=state.farm?DATA.ponds.filter(r=>r.farmName===state.farm):DATA.ponds;const items=valueOptions(rows,r=>r.sectorName);
+ if(!items.some(([v])=>v===state.sector))state.sector='';
+ $('fSector').innerHTML=options('All sectors',items);$('fSector').value=state.sector}
+function setFarm(farm){state.farm=farm;for(const k of [...collapsedFarms])if(k.slice(k.indexOf('|')+1)===farm)collapsedFarms.delete(k);$('fFarm').value=farm;renderSectors()}
+const rangeCols=()=>COLS.filter(c=>!c.text);
+const rangeScale=k=>k==='survivalPct'?100:1;
+const rangeValue=(c,r)=>{const v=c.get(r);return v==null?null:+(v*rangeScale(c.k)).toFixed(6)};
+function renderSelects(){const P=DATA.ponds;
+ $('fFarm').innerHTML=options('All farms',valueOptions(P,r=>r.farmName));
+ $('fStatus').innerHTML=options('All statuses',valueOptions(P,r=>r.pondStatus));
+ renderSectors();
+ const field=(k,label,type,lo,hi)=>`<div class="range" role="group" aria-label="${esc(label)}"><span>${esc(label)}</span><div><input type="${type}" ${type==='number'?'step="any" inputmode="decimal"':''} data-k="${k}" data-b="min" aria-label="${esc(label)} from" placeholder="${lo??'Min'}"><input type="${type}" ${type==='number'?'step="any" inputmode="decimal"':''} data-k="${k}" data-b="max" aria-label="${esc(label)} to" placeholder="${hi??'Max'}"></div></div>`;
+ const numeric=rangeCols().map(c=>{const label=typeof c.label==='function'?c.label():c.label;const vals=P.map(r=>rangeValue(c,r)).filter(v=>v!=null);
+  return field(c.k,label,'number',vals.length?Math.floor(Math.min(...vals)):null,vals.length?Math.ceil(Math.max(...vals)):null)}).join('');
+ $('fRanges').innerHTML=`<p class="small">Enter a from value, a to value, or both. Ponds with no value in that column are left out. The grey numbers are the lowest and highest in the data.</p>${numeric}${field('latestNettingDate','Latest Netting Date','date')}`}
+const activeRanges=()=>Object.entries(state.ranges).filter(([,b])=>b.min!==''&&b.min!=null||b.max!==''&&b.max!=null);
+function inRange(k,b,r){
+ if(k==='latestNettingDate'){const d=r.latestNettingDate;if(!d)return false;return (!b.min||d>=b.min)&&(!b.max||d<=b.max)}
+ const v=rangeValue(COLS.find(c=>c.k===k),r);if(v==null)return false;
+ return (b.min===''||b.min==null||v>=Number(b.min))&&(b.max===''||b.max==null||v<=Number(b.max))}
+function filtered(){const q=state.q.trim().toLowerCase();const ranges=activeRanges();
+ const n=ranges.length;$('moreFilters').textContent=n?`Column filters (${n})`:'Column filters';
+ return DATA.ponds.filter(r=>(!state.farm||r.farmName===state.farm)&&(!state.sector||r.sectorName===state.sector)&&(!state.status||r.pondStatus===state.status)
+  &&(!q||String(r.pondName).toLowerCase().includes(q))&&ranges.every(([k,b])=>inRange(k,b,r)))}
+
+const rowAttrs=r=>`class="pond-row ${isActive(r)?'':'inactive'} ${drawerPond&&drawerPond.pondId===r.pondId&&drawerPond.server===r.serverName?'sel':''}" tabindex="0" data-pond="${esc(r.pondId)}" data-server="${esc(r.serverName)}"`;
+// Active-crop ponds only. "Old" is the API's netting_old flag, so the 14-day limit lives in one place.
+const nettingText=a=>{const act=a.filter(isActive),none=act.filter(r=>hasFlag(r,'no_netting')).length,old=act.filter(r=>hasFlag(r,'netting_old')).length;return `Netting data: Up to date ${act.length-none-old} | Old ${old} | Not entered ${none}`};
+function sortedRows(rows){if(!state.sort)return rows;const c=COLS.find(x=>x.k===state.sort);const v=r=>{const x=c.get(r);return x==null||x===''?null:x};
+ return [...rows].sort((a,b)=>{const x=v(a),y=v(b);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return (typeof x==='number'&&typeof y==='number'?x-y:natural(x,y))*state.dir})}
+function renderPonds(){renderFarmCards();const rows=filtered();const cols=visibleCols();const label=c=>typeof c.label==='function'?c.label():c.label;
+ $('pond').innerHTML=`<thead><tr>${cols.map(c=>`<th class="${c.l?'l':''}" tabindex="0" data-k="${c.k}" ${state.sort===c.k?`aria-sort="${state.dir<0?'descending':'ascending'}"`:''}>${esc(label(c))}</th>`).join('')}</tr></thead>`;
+ const cell=(c,r,flat)=>c.k==='pondName'?`<td class="l"><span class="pn">${esc(r.pondName)}</span><span class="ps">${esc(flat?`${r.farmName} · ${r.sectorName||''}`:(r.sectorName||''))}</span></td>`:`<td class="${c.l?'l':''}">${c.show(r)}</td>`;
+ let body='';
+ if(state.sort){const s=sortedRows(rows);
+  body=s.map(r=>`<tr ${rowAttrs(r)}>${cols.map(c=>cell(c,r,true)).join('')}</tr>`).join('');
+ }else{let g=null;for(const r of rows){if(key(r)!==g){g=key(r);const fr=rows.filter(x=>key(x)===g);const open=!collapsedFarms.has(g);body+=`<tr class="group" data-group="${esc(g)}"><td colspan="${cols.length}"><span><button class="grp-toggle" type="button" aria-expanded="${open}" aria-label="${open?'Collapse':'Expand'} ${esc(r.farmName)}"><i aria-hidden="true">${open?'▾':'▸'}</i>${esc(r.farmName)}</button><small>${fr.length} ${fr.length===1?'pond':'ponds'} · ${n0(sum(fr,x=>x.weeklyFeed))} kg this week</small><small>${nettingText(fr)}</small></span></td></tr>`}
+  if(!collapsedFarms.has(g))body+=`<tr ${rowAttrs(r)}>${cols.map(c=>cell(c,r,false)).join('')}</tr>`}}
+ for(const id of ['expandAll','collapseAll']){const b=$(id);b.disabled=Boolean(state.sort);b.title=state.sort?'Farms are grouped only when no column is sorted':''}
+ $('pond').insertAdjacentHTML('beforeend',`<tbody>${body||`<tr><td class="l" colspan="${cols.length}">No ponds match these filters. Clear a filter to see more.</td></tr>`}</tbody>`);
+ $('download').disabled=!rows.length;
+ $('count').textContent=`Showing ${rows.length} of ${DATA.ponds.length} ponds`}
+function sortBy(k){const firstDir=COLS.find(c=>c.k===k).text?1:-1;if(state.sort!==k){state.sort=k;state.dir=firstDir}else if(state.dir===firstDir){state.dir=-state.dir}else{state.sort=null}renderPonds()}
+
+const docRange=(a,pick)=>{const docs=a.map(r=>r.doc).filter(d=>d!=null);return docs.length?pick(...docs):null};
+const farmCols=()=>[['Farm',()=>null],['Ponds',a=>a.length],['Active crop',a=>a.filter(isActive).length],['Inactive',a=>a.filter(r=>!isActive(r)).length],['Min DOC',a=>docRange(a,Math.min)],['Max DOC',a=>docRange(a,Math.max)],['Fed this week',a=>a.filter(r=>r.daysFed>0).length],['With netting',a=>a.filter(r=>r.latestNettingDate).length],['With salinity',a=>a.filter(r=>r.salinity>0).length],['Initial Stocking',a=>sum(a,r=>r.initialStocking)],['Current Survival',a=>sum(a,r=>r.currentSurvival),1],['Actual Weekly Feed (kg)',a=>sum(a,r=>r.weeklyFeed)],[estLabel(),a=>sum(a,est),1],['E.Biomass (kg)',a=>sum(a,r=>r.eBiomass),1],['Total Feed (kg)',a=>sum(a,r=>r.totalFeed)],['Times Touched Max Feed',a=>sum(a,r=>r.touchedMaxFeedDays)]];
+function renderFarmCards(){const a=state.farm?DATA.ponds.filter(r=>r.farmName===state.farm):DATA.ponds;
+ $('farmCards').innerHTML=`<h3>${esc(state.farm||'All farms')}</h3><div class="fcards">${farmCols().slice(1).map(c=>{const v=c[1](a);return `<div class="fcard"><b>${v==null||(c[2]&&!v)?NA:n0(v)}</b><span>${esc(c[0])}</span></div>`}).join('')}</div>`}
+function renderFarms(){const groups=[...new Set(DATA.ponds.map(key))];const cols=farmCols();
+ const rowsHtml=groups.map(g=>{const a=DATA.ponds.filter(r=>key(r)===g),f=a[0];return `<tr tabindex="0" data-farm="${esc(f.farmName)}"><td class="l"><span class="pn">${esc(f.farmName)}</span></td>${cols.slice(1).map(c=>{const v=c[1](a);return `<td>${v==null||(c[2]&&!v)?NA:n0(v)}</td>`}).join('')}</tr>`}).join('');
+ $('farm').innerHTML=`<thead><tr>${cols.map((c,i)=>`<th class="${i?'':'l'}">${esc(c[0])}</th>`).join('')}</tr></thead><tbody>${rowsHtml}</tbody><tfoot><tr><td class="l">Total</td>${cols.slice(1).map(c=>{const v=c[1](DATA.ponds);return `<td>${v==null?NA:n0(v)}</td>`}).join('')}</tr></tfoot>`}
+
+
+const tip=$('tip');
+function showTip(html,e){tip.innerHTML=html;tip.hidden=false;const w=tip.offsetWidth;let l=e.clientX+14;if(l+w>innerWidth-8)l=e.clientX-w-14;tip.style.left=Math.max(8,l)+'px';tip.style.top=Math.max(8,e.clientY-tip.offsetHeight-10)+'px'}
+function hideTip(){tip.hidden=true}
+
+const POND_DETAIL_DEFS=()=>[['Total feed','Feed from stocking through the end of the feed week. Same as Total Feed in the table.'],['Days fed','Days with feed above 0, out of the days since stocking.'],['Average per fed day','Total feed ÷ days fed.'],['This week vs previous week','Feed in the feed week against the 7 days before it.'],['Peak day','The single day with the most feed.'],['Days at max feed',`Days fed at least ${Math.round(DATA.assumptions.touchRatio*100)}% of that day's max feed, over the whole crop, out of the fed days that have a max feed.`],['Daily feed chart','Two bars for each day since stocking: feed, and that day\'s max feed. A missing feed bar means no feed that day, and a missing max feed bar means no routine. Shaded days are the feed week.'],['Cumulative feed chart','Running total of feed since stocking.'],['Feed by type and mode','Dispensed kilograms over the whole crop. These can add up to less than Total Feed, because some feed has no named type and adjusted feed has no split.']];
+function renderDefinitions(){const text=k=>{const v=INFO[k];return typeof v==='function'?v():v};
+ const list=rows=>`<dl>${rows.map(([name,def])=>`<div><dt>${esc(name)}</dt><dd>${esc(def)}</dd></div>`).join('')}</dl>`;
+ const label=c=>typeof c.label==='function'?c.label():c.label;
+ $('infoBody').innerHTML=`<section><h3>All ponds</h3>${list(COLS.map(c=>[label(c),text(c.k)]))}</section>
+ <section><h3>Farm summary</h3><p class="small">Other columns are the pond values above, added up for the farm.</p>${list([['Ponds',text('farmPonds')],['Active crop',text('farmActive')],['Inactive',text('farmInactive')],['Min DOC','Lowest DOC among the ponds with an active crop.'],['Max DOC','Highest DOC among the ponds with an active crop.'],['Fed this week',text('farmFed')],['With netting',text('farmNetting')],['With salinity',text('farmSalinity')],['Netting data (farm rows in All ponds)','Ponds with an active crop, by their latest netting. Up to date: within the last 14 days. Old: more than 14 days ago. Not entered: no netting yet. These counts follow the table\'s filters.']])}</section>
+ <section><h3>Pond details</h3><p class="small">Select a pond in the table to open them.</p>${list(POND_DETAIL_DEFS())}</section>`}
+let drawerPond=null,drawerData=null,drawerToken=0;
+const MODE_LABEL={hydrophone:'Hydrophone',schedule:'Schedule',checktray:'Check tray',manual:'Manual',truckFeed:'Truck feed'};
+const modeLabel=m=>MODE_LABEL[m]||m;
+const niceTop=v=>{if(!(v>0))return 10;const p=Math.pow(10,Math.floor(Math.log10(v)));for(const m of [1,1.5,2,2.5,3,4,5,6,8,10])if(m*p>=v)return m*p;return 10*p};
+const barPath=(x,y,w,y0,r)=>{r=Math.min(r,w/2,Math.max(0,y0-y));return `M${x} ${y0}V${y+r}Q${x} ${y} ${x+r} ${y}H${x+w-r}Q${x+w} ${y} ${x+w} ${y+r}V${y0}Z`};
+const pointIndex=(e,svg,W,L,R,n)=>{const b=svg.getBoundingClientRect();const px=(e.clientX-b.left)*(W/b.width);return Math.max(0,Math.min(n-1,Math.floor((px-L)/((W-L-R)/n))))};
+const dayTip=d=>`<strong>${shortD(d.date)}</strong>, DOC ${d.doc}<br>Feed: ${n0(d.feedKg)} kg${d.maxFeedKg!=null?`<br>Max feed: ${n0(d.maxFeedKg)} kg`:''}<br>Total so far: ${n0(d.cumulativeKg)} kg${d.feedTypes.length?`<br>${d.feedTypes.map(t=>esc(t.name)).join(', ')}`:''}`;
+function xLabels(pts,x,H,W){const n=pts.length,step=Math.max(1,Math.ceil(n/(W<520?3:5)));let out='';for(let i=0;i<n;i+=step)if(n-1-i>=step*.75||i===0)out+=`<text x="${x(i)}" y="${H-6}" text-anchor="${i===0?'start':'middle'}">${shortD(pts[i].date)}</text>`;if(n>1)out+=`<text x="${x(n-1)}" y="${H-6}" text-anchor="end">${shortD(pts[n-1].date)}</text>`;return out}
+function drawDaily(svg,d){const pts=d.series,n=pts.length,L=48,R=10,T=20,B=24,H=250,MIN_SLOT=6.5;const W=Math.max(280,svg.parentElement.clientWidth,L+R+n*MIN_SLOT);const slot=(W-L-R)/n;
+ const top=niceTop(Math.max(...pts.map(p=>Math.max(p.feedKg,p.maxFeedKg||0))));const y=v=>T+(H-T-B)*(1-v/top),y0=y(0);const cx=i=>L+slot*(i+.5);
+ const wk=pts.findIndex(p=>p.date>=d.pond.weekStart);
+ // A pair of bars per day: feed on the left, that day's max feed on the right, a gap between days.
+ const pairGap=slot>=10?1:0,dayGap=slot>=10?3:2,bw=Math.max(1.5,(slot-dayGap-pairGap)/2),r=bw>=8?4:1;
+ const bars=pts.map((p,i)=>{const fx0=cx(i)-bw-pairGap/2,mx0=cx(i)+pairGap/2;return (p.feedKg>0?`<path class="b-feed" d="${barPath(fx0,y(p.feedKg),bw,y0,r)}" fill="var(--series-1)"></path>`:'')+(p.maxFeedKg>0?`<path class="b-max" d="${barPath(mx0,y(p.maxFeedKg),bw,y0,r)}" fill="var(--series-2)"></path>`:'')}).join('');
+ const peak=d.insights.peakDay;
+ svg.style.width=W+'px';svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('height',H);
+ svg.setAttribute('aria-label',`Daily feed and max feed side by side over ${n} days. Peak ${peak?n0(peak.kg)+' kg on '+shortD(peak.date):'none'}, and ${d.insights.daysNotFed} days with no feed. The table below lists every day.`);
+ svg.innerHTML=`${wk>=0?`<rect x="${L+slot*wk}" y="${T-8}" width="${slot*(n-wk)}" height="${y0-T+8}" fill="var(--band)"></rect>`:''}
+  ${[0,top/2,top].map(t=>`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)"></line><text x="${L-6}" y="${y(t)+4}" text-anchor="end">${n0(t)}</text>`).join('')}
+  ${bars}${xLabels(pts,cx,H,W)}
+  <rect class="hover" y="${T-8}" height="${y0-T+8}" width="${slot}" fill="var(--fg-3)" fill-opacity=".15" visibility="hidden"></rect>
+  <rect class="hit" x="${L}" y="0" width="${W-L-R}" height="${H-B}" fill="transparent"></rect>`;
+ const hit=svg.querySelector('.hit'),hv=svg.querySelector('.hover');
+ hit.addEventListener('pointermove',e=>{const i=pointIndex(e,svg,W,L,R,n);hv.setAttribute('x',L+slot*i);hv.setAttribute('visibility','visible');showTip(dayTip(pts[i]),e)});
+ hit.addEventListener('pointerleave',()=>{hv.setAttribute('visibility','hidden');hideTip()})}
+function drawCumulative(svg,d){const pts=d.series,n=pts.length,W=Math.max(280,svg.parentElement.clientWidth),H=170,L=56,R=10,T=20,B=24;const slot=(W-L-R)/n,cx=i=>L+slot*(i+.5);
+ const end=pts[n-1].cumulativeKg,top=niceTop(end),y=v=>T+(H-T-B)*(1-v/top),y0=y(0);
+ const line=pts.map((p,i)=>`${i?'L':'M'}${cx(i).toFixed(1)} ${y(p.cumulativeKg).toFixed(1)}`).join('');
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('height',H);svg.setAttribute('aria-label',`Running total of feed, reaching ${n0(end)} kg.`);
+ svg.innerHTML=`${[0,top/2,top].map(t=>`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)"></line><text x="${L-6}" y="${y(t)+4}" text-anchor="end">${n0(t)}</text>`).join('')}
+  <path d="${line}L${cx(n-1).toFixed(1)} ${y0}L${cx(0).toFixed(1)} ${y0}Z" fill="var(--series-1)" fill-opacity=".1"></path><path d="${line}" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linejoin="round"></path>
+  <text class="val" x="${cx(n-1)}" y="${Math.max(12,y(end)-7)}" text-anchor="end">${n0(end)} kg</text>${xLabels(pts,cx,H,W)}
+  <line class="cross" y1="${T-8}" y2="${y0}" stroke="var(--fg-3)" visibility="hidden"></line><circle class="dot" r="4" fill="var(--series-1)" stroke="var(--surface)" stroke-width="2" visibility="hidden"></circle><rect class="hit" x="${L}" y="0" width="${W-L-R}" height="${H-B}" fill="transparent"></rect>`;
+ const hit=svg.querySelector('.hit'),cr=svg.querySelector('.cross'),dt=svg.querySelector('.dot');
+ hit.addEventListener('pointermove',e=>{const i=pointIndex(e,svg,W,L,R,n);cr.setAttribute('x1',cx(i));cr.setAttribute('x2',cx(i));cr.setAttribute('visibility','visible');dt.setAttribute('cx',cx(i));dt.setAttribute('cy',y(pts[i].cumulativeKg));dt.setAttribute('visibility','visible');showTip(dayTip(pts[i]),e)});
+ hit.addEventListener('pointerleave',()=>{cr.setAttribute('visibility','hidden');dt.setAttribute('visibility','hidden');hideTip()})}
+function drawDrawerCharts(){const d=drawerData;if($('drawer').hidden||!d||!d.series?.length)return;const a=$('dDaily'),b=$('dCum');if(a)drawDaily(a,d);if(b)drawCumulative(b,d)}
+function shareBars(items,label){const max=Math.max(1,...items.map(t=>t.kg)),all=sum(items,t=>t.kg);return `<div class="bars">${items.map(t=>`<div class="bar-row"><div class="bar-name">${esc(label(t.name))}<small>${t.days} ${t.days===1?'day':'days'}, ${shortD(t.firstDate)} to ${shortD(t.lastDate)}</small></div><div class="bar-track"><div class="bar-line" data-tip="${esc(label(t.name))}: ${n0(t.kg)} kg"><div class="bar a" style="width:calc(${(t.kg/max*100).toFixed(2)}% * .62)"></div>${n0(t.kg)} kg, ${all?Math.round(t.kg/all*100):0}%</div></div></div>`).join('')}</div>`}
+function renderDrawer(){const d=drawerData,r=d.pond,I=d.insights;
+ $('drawerTitle').textContent=r.pondName;$('drawerSub').textContent=[r.farmName,r.sectorName,serverLabel(r.serverName),r.pondStatus].filter(Boolean).join(' · ');
+ const vals=COLS.filter(c=>c.k!=='pondName').map(c=>{const l=typeof c.label==='function'?c.label():c.label;return `<div><dt>${esc(l)}</dt><dd>${c.show(r)}</dd></div>`}).join('');
+ const valuesHtml=`<section><h3>Pond values</h3><dl class="dvals">${vals}</dl></section>`;
+ if(!I){$('drawerBody').innerHTML=`<p>This pond has no active crop, so there is no feed data to show.</p>`;return}
+ if(!I.daysFed){$('drawerBody').innerHTML=`<p>No feed is recorded for this crop yet.</p>${valuesHtml}`;return}
+ const ch=I.weekChangePct;const tiles=[[n0(I.totalKg)+' kg','total feed'],[`${I.daysFed} of ${I.cropDays}`,'days fed since stocking'],[n0(I.avgKgPerFedDay)+' kg','average per fed day'],[n0(I.weekKg)+' kg',ch==null?'this week':`this week, ${ch>=0?'up':'down'} ${Math.abs(Math.round(ch*100))}% on previous`],[n0(I.peakDay.kg)+' kg',`peak day, ${shortD(I.peakDay.date)}`],[`${I.daysAtMaxFeed} of ${I.daysWithMaxFeed}`,'days at max feed']];
+ const rows=[...d.series].reverse().map(x=>`<tr><td class="l">${shortD(x.date)}</td><td>${x.doc}</td><td>${x.feedKg>0?fx(x.feedKg):NA}${x.corruptFeedIgnored?' <span class="num-w" title="Corrupt feed ignored">!</span>':''}</td><td>${fx(x.maxFeedKg)}</td><td>${x.pctOfMax==null||!(x.feedKg>0)?NA:Math.round(x.pctOfMax*100)+'%'}</td><td class="l">${x.modes.length?esc(x.modes.map(m=>modeLabel(m.name)).join(', ')):NA}</td><td class="l">${x.feedTypes.length?esc(x.feedTypes.map(t=>t.name).join(', ')):NA}</td></tr>`).join('');
+ $('drawerBody').innerHTML=`<div class="kpis dkpis">${tiles.map(([v,l])=>`<div class="kpi"><b>${v}</b><span>${esc(l)}</span></div>`).join('')}</div>
+  <section class="panel"><h3>Feed each day</h3><div class="legend"><span><i style="background:var(--series-1)"></i>Daily feed (kg)</span><span><i style="background:var(--series-2)"></i>Max feed (kg)</span></div><div style="overflow-x:auto"><svg class="dchart" id="dDaily" role="img"></svg></div><p class="small">No blue bar means no feed that day, and no orange bar means no routine. Shaded days are the feed week.</p></section>
+  <section class="panel"><h3>Total feed so far (kg)</h3><p class="small">A running total only rises, so a day with no feed shows as a flat stretch.</p><div><svg class="dchart" id="dCum" role="img"></svg></div></section>
+  ${I.feedTypes.length?`<section class="panel"><h3>Feed by type</h3>${shareBars(I.feedTypes,x=>x)}</section>`:''}
+  ${I.modes.length?`<section class="panel"><h3>Feed by mode</h3>${shareBars(I.modes,modeLabel)}</section>`:''}
+  ${valuesHtml}
+  <section><h3>Every day since stocking</h3><div class="scroll" id="dDays"><table><thead><tr><th class="l">Date</th><th>DOC</th><th>Feed (kg)</th><th>Max feed (kg)</th><th>% of max</th><th class="l">Mode</th><th class="l">Feed type</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+ drawDrawerCharts()}
+async function openDrawer(pondId,server,fromEl){const token=++drawerToken;drawerPond={pondId,server};drawerData=null;
+ const row=DATA.ponds.find(p=>p.pondId===pondId&&p.serverName===server);
+ document.querySelectorAll('#pond tr.sel').forEach(x=>x.classList.remove('sel'));if(fromEl)fromEl.classList.add('sel');
+ $('drawerTitle').textContent=row?.pondName||'Pond';$('drawerSub').textContent=[row?.farmName,row?.sectorName,serverLabel(server)].filter(Boolean).join(' · ');
+ $('drawerBody').innerHTML='<p class="small">Loading this pond…</p>';const box=$('drawer');box.hidden=false;box.scrollTop=0;box.focus({preventScroll:true});
+ try{const q=new URLSearchParams({server,pondId});const endDate=new URLSearchParams(location.search).get('endDate');if(endDate)q.set('endDate',endDate);
+  const r=await fetch(`${API_BASE}/api/stats/pond-performance-detail?${q}`,{cache:'no-store',headers:{Accept:'application/json'}});
+  const body=await r.json().catch(()=>null);if(token!==drawerToken)return;
+  if(!r.ok||!body?.pond)throw new Error(body?.message||`The server replied with HTTP ${r.status}.`);
+  drawerData=body;renderDrawer();
+ }catch(err){if(token!==drawerToken)return;$('drawerBody').innerHTML=`<p>${esc(err.message||err)}</p><div><button class="ghost" type="button" id="drawerRetry">Try again</button></div>`;$('drawerRetry').addEventListener('click',()=>openDrawer(pondId,server,fromEl))}}
+function closeDrawer(){const p=drawerPond;drawerToken++;drawerPond=null;drawerData=null;hideTip();$('drawer').hidden=true;
+ document.querySelectorAll('#pond tr.sel').forEach(x=>x.classList.remove('sel'));
+ if(p)[...document.querySelectorAll('#pond tr.pond-row')].find(x=>x.dataset.pond===p.pondId&&x.dataset.server===p.server)?.focus({preventScroll:true})}
+// Loaded on the first download only, so the page doesn't carry the library until it's needed.
+const EXCELJS_URL='https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';
+const EXCELJS_SRI='sha384-Pqp51FUN2/qzfxZxBCtF0stpc9ONI6MYZpVqmo8m20SoaQCzf+arZvACkLkirlPz';
+let excelLib=null;
+const loadExcelLib=()=>excelLib||(excelLib=new Promise((resolve,reject)=>{const el=document.createElement('script');el.src=EXCELJS_URL;el.integrity=EXCELJS_SRI;el.crossOrigin='anonymous';
+ el.onload=()=>resolve(window.ExcelJS);el.onerror=()=>{excelLib=null;el.remove();reject(new Error('library failed to load'))};document.head.appendChild(el)}));
+const EXCEL_FORMAT={hectares:'0.00',shrimpPerSqM:'0',abw:'0.00',awg:'0.00',survivalPct:'0.0%',eFcr:'0.00',salinity:'0.0',latestNettingDate:'yyyy-mm-dd'};
+const colLabel=c=>typeof c.label==='function'?c.label():c.label;
+function activeFilterLines(){const out=[];const add=(l,v)=>{if(v)out.push([l,v])};add('Find a pond',state.q.trim());add('Farm',state.farm);add('Sector',state.sector);add('Status',state.status);
+ for(const [k,b] of activeRanges()){const c=COLS.find(x=>x.k===k);out.push([colLabel(c),[b.min?`from ${b.min}`:'',b.max?`to ${b.max}`:''].filter(Boolean).join(' ')])}return out}
+async function downloadExcel(){const btn=$('download'),msg=$('downloadMsg'),rows=sortedRows(filtered());msg.hidden=true;btn.disabled=true;btn.textContent='Preparing…';
+ try{const ExcelJS=await loadExcelLib();const wb=new ExcelJS.Workbook();const ws=wb.addWorksheet('All Ponds',{views:[{state:'frozen',xSplit:3,ySplit:1}]});
+  const FONT={name:'Arial',size:10};const cols=visibleCols().filter(c=>c.k!=='pondName');
+  const defs=[{header:'Farm',width:24},{header:'Sector',width:16},{header:'Pond',width:12},...cols.flatMap(c=>[{header:colLabel(c),width:c.k==='feedType'?24:13,style:{numFmt:c.text&&c.k!=='latestNettingDate'?undefined:(EXCEL_FORMAT[c.k]||'#,##0')}},...(c.k==='latestNettingDate'?[{header:'Days Since Latest Netting',width:13,style:{numFmt:'0'}}]:[])])];
+  ws.columns=defs.map(({style,...d})=>({...d,...(style?.numFmt?{style:{numFmt:style.numFmt}}:{})}));
+  for(const r of rows)ws.addRow([r.farmName,r.sectorName??null,r.pondName,...cols.flatMap(c=>{const v=c.get(r);if(c.k==='latestNettingDate')return [v?new Date(v+'T00:00:00Z'):null,daysSinceNetting(r)];return [v==null||v===''?null:v]})]);
+  ws.eachRow(row=>row.eachCell({includeEmpty:true},cell=>{cell.font=FONT}));
+  const head=ws.getRow(1);head.height=54;head.eachCell(cell=>{cell.font={...FONT,bold:true,color:{argb:'FFFFFFFF'}};cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF0D5C6E'}};cell.alignment={wrapText:true,vertical:'middle',horizontal:'center'}});
+  ws.autoFilter={from:{row:1,column:1},to:{row:1,column:defs.length}};
+  const notes=wb.addWorksheet('Notes');notes.columns=[{width:26},{width:70}];
+  const weeks=[...new Set(rows.map(r=>r.weekStart&&r.weekEnd?`${r.weekStart} to ${r.weekEnd}`:null).filter(Boolean))];const failed=DATA.servers.filter(x=>x.status!=='ok');
+  const lines=[['Pond Performance Report',''],['Data loaded',new Date(DATA.generatedAt).toLocaleString()],['Feed week',weeks.join(', ')],['Ponds',`${rows.length} of ${DATA.ponds.length}`],...activeFilterLines().map(([l,v])=>[`Filter: ${l}`,v])];
+  if(!activeFilterLines().length)lines.push(['Filters','None']);
+  if(state.sort)lines.push(['Sorted by',`${colLabel(COLS.find(c=>c.k===state.sort))}, ${state.dir<0?'high to low':'low to high'}`]);
+  if(colLayout.hidden.length)lines.push(['Hidden columns',colLayout.hidden.map(k=>colLabel(COLS.find(c=>c.k===k))).join(', ')]);
+  for(const x of failed)lines.push(['Missing server',`${serverLabel(x.serverName)} could not load, so its ponds are not included`]);
+  for(const l of lines){const row=notes.addRow(l);row.eachCell(c=>{c.font=FONT});row.getCell(1).font={...FONT,bold:true}}
+  notes.getRow(1).getCell(1).font={...FONT,size:14,bold:true};
+  const blob=new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`pond-performance_${(DATA.generatedAt||new Date().toISOString()).slice(0,10)}${rows.length<DATA.ponds.length?'_filtered':''}.xlsx`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+ }catch(err){msg.textContent='The Excel file could not be prepared. Check your connection and try again.';msg.hidden=false}
+ finally{btn.textContent='Download Excel';btn.disabled=!filtered().length}}
+function renderColumnPanel(focus){const items=colLayout.order.map((k,i)=>{const c=COLS.find(x=>x.k===k),name=colLabel(c),off=colLayout.hidden.includes(k);
+  if(k==='pondName')return `<li><span class="grip"></span><label><input type="checkbox" checked disabled><span class="col-name">${esc(name)} (always first)</span></label></li>`;
+  return `<li draggable="true" data-k="${k}" class="${off?'off':''}"><span class="grip" aria-hidden="true">⠿</span><label title="${esc(name)}"><input type="checkbox" data-toggle="${k}" ${off?'':'checked'}><span class="col-name">${esc(name)}</span></label><button class="col-move" type="button" data-move="${k}" data-by="-1" aria-label="Move ${esc(name)} left" ${i<=1?'disabled':''}>←</button><button class="col-move" type="button" data-move="${k}" data-by="1" aria-label="Move ${esc(name)} right" ${i===colLayout.order.length-1?'disabled':''}>→</button></li>`}).join('');
+ $('fCols').innerHTML=`<div class="cols-actions"><p class="small">Untick a column to hide it. Drag a column, or use the arrows, to change its place. Your layout is remembered in this browser.</p><div><button class="ghost" type="button" id="colsAll">Show all</button><button class="ghost" type="button" id="colsReset">Reset columns</button></div></div><ol class="collist">${items}</ol>`;
+ const n=colLayout.hidden.length;$('colsBtn').textContent=n?`Columns (${n} hidden)`:'Columns';
+ if(focus){const el=$('fCols').querySelector(focus);(el&&!el.disabled?el:$('fCols').querySelector(`[data-toggle="${focus.match(/data-(?:move|toggle)="([^"]+)"/)?.[1]}"]`))?.focus()}}
+function applyColLayout(focus){saveColLayout();if(state.sort&&colLayout.hidden.includes(state.sort))state.sort=null;renderColumnPanel(focus);renderPonds()}
+function moveColTo(k,target){const o=colLayout.order,from=o.indexOf(k);let to=o.indexOf(target);if(from<1||to<1||from===to)return;o.splice(from,1);o.splice(to,0,k);applyColLayout()}
+function bindColumnPanel(){const box=$('fCols');let dragged=null;
+ $('colsBtn').addEventListener('click',e=>{box.hidden=!box.hidden;e.currentTarget.setAttribute('aria-expanded',String(!box.hidden))});
+ box.addEventListener('change',e=>{const k=e.target.dataset.toggle;if(!k)return;colLayout.hidden=e.target.checked?colLayout.hidden.filter(x=>x!==k):[...colLayout.hidden,k];applyColLayout(`[data-toggle="${k}"]`)});
+ box.addEventListener('click',e=>{if(e.target.id==='colsAll'){colLayout.hidden=[];applyColLayout('#colsAll');return}
+  if(e.target.id==='colsReset'){colLayout=defaultColLayout();applyColLayout('#colsReset');return}
+  const btn=e.target.closest('[data-move]');if(!btn||btn.disabled)return;const k=btn.dataset.move,by=Number(btn.dataset.by),o=colLayout.order,i=o.indexOf(k),j=i+by;if(j<1||j>=o.length)return;o.splice(i,1);o.splice(j,0,k);applyColLayout(`[data-move="${k}"][data-by="${by}"]`)});
+ box.addEventListener('dragstart',e=>{const li=e.target.closest?.('li[data-k]');if(!li)return;dragged=li.dataset.k;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',dragged);li.classList.add('dragging')});
+ box.addEventListener('dragover',e=>{const li=e.target.closest?.('li[data-k]');if(!dragged||!li)return;e.preventDefault();box.querySelectorAll('li.over').forEach(x=>x.classList.remove('over'));if(li.dataset.k!==dragged)li.classList.add('over')});
+ box.addEventListener('drop',e=>{const li=e.target.closest?.('li[data-k]');if(!dragged||!li)return;e.preventDefault();const k=dragged;dragged=null;moveColTo(k,li.dataset.k)});
+ box.addEventListener('dragend',()=>{dragged=null;box.querySelectorAll('.dragging,.over').forEach(x=>x.classList.remove('dragging','over'))})}
+function setInfoOpen(open,returnFocus){const box=$('infoBox'),btn=$('infoBtn');box.hidden=!open;btn.setAttribute('aria-expanded',String(open));
+ if(open){box.scrollTop=0;box.focus({preventScroll:true})}else if(returnFocus)btn.focus()}
+function bindEvents(){
+ renderDefinitions();$('infoBtn').hidden=false;
+ document.addEventListener('click',e=>{
+  if(e.target.closest('#infoBtn')){setInfoOpen($('infoBox').hidden);return}
+  if(e.target.closest('#infoClose')){setInfoOpen(false,true);return}
+  if(!$('infoBox').hidden&&!e.target.closest('#infoBox'))setInfoOpen(false)});
+ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('infoBox').hidden)setInfoOpen(false,true);else if(!$('drawer').hidden)closeDrawer()});
+ $('drawerClose').addEventListener('click',closeDrawer);
+ $('pond').addEventListener('click',e=>{const t=e.target.closest('tr.pond-row');if(t)openDrawer(t.dataset.pond,t.dataset.server,t)});
+ $('pond').addEventListener('keydown',e=>{const t=e.target.closest('tr.pond-row');if(t&&e.target===t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openDrawer(t.dataset.pond,t.dataset.server,t)}});
+ $('pond').addEventListener('click',e=>{const t=e.target.closest('th');if(t)sortBy(t.dataset.k)});
+ $('pond').addEventListener('keydown',e=>{const t=e.target.closest('th');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const k=t.dataset.k;sortBy(k);document.querySelector(`#pond th[data-k="${k}"]`)?.focus()}});
+ $('fFarm').addEventListener('change',e=>{setFarm(e.target.value);renderPonds()});
+ for(const [id,k] of [['fSector','sector'],['fStatus','status']])$(id).addEventListener('change',e=>{state[k]=e.target.value;renderPonds()});
+ $('fRanges').addEventListener('input',e=>{const {k,b}=e.target.dataset;if(!k)return;(state.ranges[k]=state.ranges[k]||{})[b]=e.target.value;renderPonds()});
+ $('download').addEventListener('click',downloadExcel);
+ $('expandAll').addEventListener('click',()=>{collapsedFarms.clear();renderPonds()});
+ $('collapseAll').addEventListener('click',()=>{collapseAllFarms();renderPonds()});
+ $('pond').addEventListener('click',e=>{const t=e.target.closest('tr.group');if(!t)return;const g=t.dataset.group;collapsedFarms.has(g)?collapsedFarms.delete(g):collapsedFarms.add(g);renderPonds();
+  [...document.querySelectorAll('#pond tr.group')].find(x=>x.dataset.group===g)?.querySelector('.grp-toggle').focus({preventScroll:true})});
+ renderColumnPanel();bindColumnPanel();
+ $('moreFilters').addEventListener('click',e=>{const box=$('fRanges');box.hidden=!box.hidden;e.currentTarget.setAttribute('aria-expanded',String(!box.hidden))});
+ $('fQ').addEventListener('input',e=>{state.q=e.target.value;if(state.q.trim())for(const r of filtered())collapsedFarms.delete(key(r));renderPonds()});
+ $('clear').addEventListener('click',()=>{Object.assign(state,emptyFilters(),{sort:null,dir:1});for(const id of ['fQ','fStatus'])$(id).value='';$('fRanges').querySelectorAll('input').forEach(i=>{i.value=''});setFarm('');collapseAllFarms();renderPonds()});
+ const pickFarm=e=>{const t=e.target.closest('tr[data-farm]');if(!t)return;setFarm(t.dataset.farm);renderPonds();$('h-pond').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
+ $('farm').addEventListener('click',pickFarm);
+ $('farm').addEventListener('keydown',e=>{if(e.key==='Enter')pickFarm(e)});
+ document.addEventListener('pointermove',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(t)showTip(esc(t.dataset.tip),e);else if(!e.target.closest?.('.hit'))hideTip()});
+ let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(drawDrawerCharts,120)});
+}
+
+async function load(){
+ try{
+  const query=new URLSearchParams(location.search);const out=new URLSearchParams();
+  for(const k of ['endDate'])if(query.get(k))out.set(k,query.get(k));
+  const qs=out.toString();
+  const r=await fetch(`${API_BASE}/api/stats/pond-performance${qs?`?${qs}`:''}`,{cache:'no-store',headers:{Accept:'application/json'}});
+  if(!r.ok)throw new Error(`The server replied with HTTP ${r.status}.`);
+  DATA=await r.json();
+  if(!Array.isArray(DATA.ponds))throw new Error('The server sent an unexpected response.');
+  if(!DATA.ponds.length&&DATA.servers.every(s=>s.status!=='ok'))throw new Error(DATA.servers.map(s=>`${serverLabel(s.serverName)}: ${s.error||'unknown error'}`).join(' '));
+  DATA.ponds.sort((a,b)=>natural(a.farmName,b.farmName)||natural(a.serverName,b.serverName)||natural(a.sectorName,b.sectorName)||natural(a.pondName,b.pondName));
+  $('loading').hidden=true;$('content').hidden=false;
+  collapseAllFarms();
+  renderHeader();renderPartial();renderKpis();renderSelects();renderFarms();renderPonds();bindEvents();
+ }catch(err){
+  $('loading').hidden=true;$('failed').hidden=false;$('failedMsg').textContent=`${err.message||err} Check that the API is running, then try again.`;
+ }
+}
+load();
+</script>
+</body>
+</html>

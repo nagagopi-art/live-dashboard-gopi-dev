@@ -1,0 +1,17 @@
+version: '3.7'
+
+services:
+  pmm-server:
+    image: percona/pmm-server:3
+    container_name: pmm-server
+    restart: always
+    ports:
+      - "8080:80"    # HTTP access to PMM UI
+      - "8443:443"   # HTTPS access to PMM UI
+    volumes:
+      - ./data/pmm-data:/srv
+    healthcheck:
+      test: ["CMD-SHELL", "curl -k -f -L https://0.0.0.0:8443 > /dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5

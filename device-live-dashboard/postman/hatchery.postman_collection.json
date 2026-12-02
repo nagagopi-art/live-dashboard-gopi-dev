@@ -1,0 +1,780 @@
+{
+  "info": {
+    "name": "Hatchery",
+    "_postman_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "description": "CRUD APIs for hatchery management including cycles, batches, inventory, usage and pop count.\n\nEnvironment variable required:\n- `URL` — base URL, e.g. `http://localhost:3000`\n\nPagination (optional): add `limit` and `offset` query params to get paginated results with total count. Omit both to return all records.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "URL",
+      "value": "http://localhost:3000",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Cycles",
+      "item": [
+        {
+          "name": "Create Cycle",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"C15\",\n  \"year\": 2026,\n  \"status\": \"active\"\n}" },
+            "url": { "raw": "{{URL}}/api/hatchery/cycles", "host": ["{{URL}}"], "path": ["api", "hatchery", "cycles"] }
+          }
+        },
+        {
+          "name": "Get All Cycles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{URL}}/api/hatchery/cycles",
+              "host": ["{{URL}}"],
+              "path": ["api", "hatchery", "cycles"],
+              "query": [
+                { "key": "year", "value": "2026", "disabled": true },
+                { "key": "status", "value": "active", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Cycle by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{URL}}/api/hatchery/cycles/:id", "host": ["{{URL}}"], "path": ["api", "hatchery", "cycles", ":id"], "variable": [{ "key": "id", "value": "1" }] }
+          }
+        },
+        {
+          "name": "Update Cycle",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"inactive\"\n}" },
+            "url": { "raw": "{{URL}}/api/hatchery/cycles/:id", "host": ["{{URL}}"], "path": ["api", "hatchery", "cycles", ":id"], "variable": [{ "key": "id", "value": "1" }] }
+          }
+        },
+        {
+          "name": "Delete Cycle",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{URL}}/api/hatchery/cycles/:id", "host": ["{{URL}}"], "path": ["api", "hatchery", "cycles", ":id"], "variable": [{ "key": "id", "value": "1" }] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Batches",
+      "item": [
+        {
+          "name": "Create Batch",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"HAT/C15/B81/290126\",\n  \"quantity\": 500000,\n  \"epoch\": 1738108800000,\n  \"genetics\": \"SIS\",\n  \"epochDate\": \"2026-01-29\",\n  \"cycleId\": 1,\n  \"cycleName\": \"C15\"\n}" },
+            "url": { "raw": "{{URL}}/api/hatchery/batches", "host": ["{{URL}}"], "path": ["api", "hatchery", "batches"] }
+          }
+        },
+        {
+          "name": "Get All Batches",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{URL}}/api/hatchery/batches",
+              "host": ["{{URL}}"],
+              "path": ["api", "hatchery", "batches"],
+              "query": [
+                { "key": "isActive", "value": "true", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get All Batches with Tanks",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{URL}}/api/hatchery/batches/withTanks",
+              "host": ["{{URL}}"],
+              "path": ["api", "hatchery", "batches", "withTanks"],
+              "query": [
+                { "key": "isActive", "value": "true", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Batch by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{URL}}/api/hatchery/batches/:id", "host": ["{{URL}}"], "path": ["api", "hatchery", "batches", ":id"], "variable": [{ "key": "id", "value": "batch-id-here" }] }
+          }
+        },
+        {
+          "name": "Update Batch",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"isActive\": false,\n  \"cycleId\": 2\n}" },
+            "url": { "raw": "{{URL}}/api/hatchery/batches/:id", "host": ["{{URL}}"], "path": ["api", "hatchery", "batches", ":id"], "variable": [{ "key": "id", "value": "batch-id-here" }] }
+          }
+        },
+        {
+          "name": "Delete Batch",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{URL}}/api/hatchery/batches/:id", "host": ["{{URL}}"], "path": ["api", "hatchery", "batches", ":id"], "variable": [{ "key": "id", "value": "batch-id-here" }] }
+          }
+        },
+        {
+          "name": "Batch Inventory Report (JSON)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{URL}}/api/hatchery/batches/:batchId/inventory-report?timezone=Asia%2FKolkata",
+              "host": ["{{URL}}"],
+              "path": ["api", "hatchery", "batches", ":batchId", "inventory-report"],
+              "variable": [{ "key": "batchId", "value": "batch-id-here" }],
+              "query": [{ "key": "timezone", "value": "Asia/Kolkata" }]
+            }
+          }
+        },
+        {
+          "name": "Batch Inventory Report (Excel)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{URL}}/api/hatchery/batches/:batchId/inventory-report?timezone=Asia%2FKolkata&format=excel",
+              "host": ["{{URL}}"],
+              "path": ["api", "hatchery", "batches", ":batchId", "inventory-report"],
+              "variable": [{ "key": "batchId", "value": "batch-id-here" }],
+              "query": [
+                { "key": "timezone", "value": "Asia/Kolkata" },
+                { "key": "format", "value": "excel" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Master Data",
+      "item": [
+        {
+          "name": "Create Brand",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"brandName\": \"Growel\"\n}" },
+            "url": { "raw": "{{URL}}/api/hatchery/createFeedBrandUoms", "host": ["{{URL}}"], "path": ["api", "hatchery", "createFeedBrandUoms"] }
+          }
+        },
+        {
+          "name": "Create UOM",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"uomSymbol\": \"kg\"\n}" },
+            "url": { "raw": "{{URL}}/api/hatchery/createFeedBrandUoms", "host": ["{{URL}}"], "path": ["api", "hatchery", "createFeedBrandUoms"] }
+          }
+        },
+        {
+          "name": "Create Feed Type",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"brandId\": 1,\n  \"feedTypeName\": \"Starter Feed\",\n  \"uomId\": 1\n}" },
+            "url": { "raw": "{{URL}}/api/hatchery/createFeedBrandUoms", "host": ["{{URL}}"], "path": ["api", "hatchery", "createFeedBrandUoms"] }
+          }
+        },
+        {
+          "name": "Get All Brands",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{URL}}/api/hatchery/getAllBrands", "host": ["{{URL}}"], "path": ["api", "hatchery", "getAllBrands"] }
+          }
+        },
+        {
+          "name": "Get All UOMs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{URL}}/api/hatchery/getAllUoms", "host": ["{{URL}}"], "path": ["api", "hatchery", "getAllUoms"] }
+          }
+        },
+        {
+          "name": "Get All Feed Types",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{URL}}/api/hatchery/getAllFeeds",
+              "host": ["{{URL}}"],
+              "path": ["api", "hatchery", "getAllFeeds"],
+              "query": [{ "key": "brandId", "value": "1", "disabled": true }]
+            }
+          }
+        },
+        {
+          "name": "Create Chemical Name",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Chlorine\",\n  \"uomId\": 1\n}" },
+            "url": { "raw": "{{URL}}/api/hatchery/createChemicalNames", "host": ["{{URL}}"], "path": ["api", "hatchery", "createChemicalNames"] }
+          }
+        },
+        {
+          "name": "Get All Chemical Names",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{URL}}/api/hatchery/getAllChemicalNames", "host": ["{{URL}}"], "path": ["api", "hatchery", "getAllChemicalNames"] }
+          }
+        },
+        {
+          "name": "Create Probiotic Name",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Bacillus subtilis\",\n  \"uomId\": 1\n}" },
+            "url": { "raw": "{{URL}}/api/hatchery/createProbioticName", "host": ["{{URL}}"], "path": ["api", "hatchery", "createProbioticName"] }
+          }
+        },
+        {
+          "name": "Get All Probiotic Names",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{URL}}/api/hatchery/getAllProbioticNames", "host": ["{{URL}}"], "path": ["api", "hatchery", "getAllProbioticNames"] }
+          }
+        },
+        {
+          "name": "Get Master Data Counts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{URL}}/api/hatchery/getMasterDataCounts", "host": ["{{URL}}"], "path": ["api", "hatchery", "getMasterDataCounts"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Feed Inventory",
+      "item": [
+        {
+          "name": "Create Feed Inventory",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"itemCode\": \"FEED-001\",\n  \"date\": \"2026-05-06\",\n  \"feedTypeId\": 1,\n  \"uomId\": 1,\n  \"quantity\": 100,\n  \"consumedQuantity\": 0,\n  \"status\": \"ACTIVE\"\n}" },
+            "url": { "raw": "{{URL}}/api/hatchery/inventory/feed", "host": ["{{URL}}"], "path": ["api", "hatchery", "inventory", "feed"] }
+          }
+        },
+        {
+          "name": "Get All Feed Inventory",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{URL}}/api/hatchery/inventory/feed",
+              "host": ["{{URL}}"],
+              "path": ["api", "hatchery", "inventory", "feed"],
+              "query": [
+                { "key": "limit", "value": "20", "disabled": true },
+                { "key": "offset", "value": "0", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Feed Inventory by Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{URL}}/api/hatchery/inventory/feed/status/ACTIVE",
+              "host": ["{{URL}}"],
+              "path": ["api", "hatchery", "inventory", "feed", "status", "ACTIVE"],
+              "query": [
+                { "key": "limit", "value": "20", "disabled": true },
+                { "key": "offset", "value": "0", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Feed Inventory by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{URL}}/api/hatchery/inventory/feed/:id", "host": ["{{URL}}"], "path": ["api", "hatchery", "inventory", "feed", ":id"], "variable": [{ "key": "id", "value": "1" }] }
+          }
+        },
+        {
+          "name": "Update Feed Inventory",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"quantity\": 150,\n  \"consumedQuantity\": 25,\n  \"status\": \"ACTIVE\"\n}" },
+            "url": { "raw": "{{URL}}/api/hatchery/inventory/feed/:id", "host": ["{{URL}}"], "path": ["api", "hatchery", "inventory", "feed", ":id"], "variable": [{ "key": "id", "value": "1" }] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Algae Chemical Inventory",
+      "item": [
+        {
+          "name": "Create Algae Chemical Inventory",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"itemCode\": \"ALGCHEM-001\",\n  \"date\": \"2026-05-06\",\n  \"chemicalId\": 1,\n  \"uomId\": 1,\n  \"grade\": \"AR\",\n  \"quantity\": 50,\n  \"consumedQuantity\": 0,\n  \"status\": \"ACTIVE\"\n}" },
+            "url": { "raw": "{{URL}}/api/hatchery/inventory/algae-chemical", "host": ["{{URL}}"], "path": ["api", "hatchery", "inventory", "algae-chemical"] }
+          }
+        },
+        {
+          "name": "Get All Algae Chemical Inventory",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{URL}}/api/hatchery/inventory/algae-chemical",
+              "host": ["{{URL}}"],
+              "path": ["api", "hatchery", "inventory", "algae-chemical"],
+              "query": [
+                { "key": "limit", "value": "20", "disabled": true },
+                { "key": "offset", "value": "0", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Algae Chemical Inventory by Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{URL}}/api/hatchery/inventory/algae-chemical/status/ACTIVE",
+              "host": ["{{URL}}"],
+              "path": ["api", "hatchery", "inventory", "algae-chemical", "status", "ACTIVE"],
+              "query": [
+                { "key": "limit", "value": "20", "disabled": true },
+                { "key": "offset", "value": "0", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Algae Chemical Inventory by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{URL}}/api/hatchery/inventory/algae-chemical/:id", "host": ["{{URL}}"], "path": ["api", "hatchery", "inventory", "algae-chemical", ":id"], "variable": [{ "key": "id", "value": "1" }] }
+          }
+        },
+        {
+          "name": "Update Algae Chemical Inventory",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"quantity\": 80,\n  \"consumedQuantity\": 10,\n  \"grade\": \"LR\",\n  \"status\": \"ACTIVE\"\n}" },
+            "url": { "raw": "{{URL}}/api/hatchery/inventory/algae-chemical/:id", "host": ["{{URL}}"], "path": ["api", "hatchery", "inventory", "algae-chemical", ":id"], "variable": [{ "key": "id", "value": "1" }] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Probiotics Inventory",
+      "item": [
+        {
+          "name": "Create Probiotics Inventory",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"itemCode\": \"PROB-001\",\n  \"date\": \"2026-05-06\",\n  \"probioticId\": 1,\n  \"uomId\": 1,\n  \"quantity\": 30,\n  \"consumedQuantity\": 0,\n  \"status\": \"ACTIVE\"\n}" },
+            "url": { "raw": "{{URL}}/api/hatchery/inventory/probiotics", "host": ["{{URL}}"], "path": ["api", "hatchery", "inventory", "probiotics"] }
+          }
+        },
+        {
+          "name": "Get All Probiotics Inventory",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{URL}}/api/hatchery/inventory/probiotics",
+              "host": ["{{URL}}"],
+              "path": ["api", "hatchery", "inventory", "probiotics"],
+              "query": [
+                { "key": "limit", "value": "20", "disabled": true },
+                { "key": "offset", "value": "0", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Probiotics Inventory by Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{URL}}/api/hatchery/inventory/probiotics/status/ACTIVE",
+              "host": ["{{URL}}"],
+              "path": ["api", "hatchery", "inventory", "probiotics", "status", "ACTIVE"],
+              "query": [
+                { "key": "limit", "value": "20", "disabled": true },
+                { "key": "offset", "value": "0", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Probiotics Inventory by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{URL}}/api/hatchery/inventory/probiotics/:id", "host": ["{{URL}}"], "path": ["api", "hatchery", "inventory", "probiotics", ":id"], "variable": [{ "key": "id", "value": "1" }] }
+          }
+        },
+        {
+          "name": "Update Probiotics Inventory",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"quantity\": 45,\n  \"consumedQuantity\": 5,\n  \"status\": \"ACTIVE\"\n}" },
+            "url": { "raw": "{{URL}}/api/hatchery/inventory/probiotics/:id", "host": ["{{URL}}"], "path": ["api", "hatchery", "inventory", "probiotics", ":id"], "variable": [{ "key": "id", "value": "1" }] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chemicals Inventory",
+      "item": [
+        {
+          "name": "Create Chemicals Inventory",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"itemCode\": \"CHEM-001\",\n  \"date\": \"2026-05-06\",\n  \"chemicalId\": 1,\n  \"uomId\": 1,\n  \"quantity\": 60,\n  \"consumedQuantity\": 0,\n  \"status\": \"ACTIVE\"\n}" },
+            "url": { "raw": "{{URL}}/api/hatchery/inventory/chemicals", "host": ["{{URL}}"], "path": ["api", "hatchery", "inventory", "chemicals"] }
+          }
+        },
+        {
+          "name": "Get All Chemicals Inventory",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{URL}}/api/hatchery/inventory/chemicals",
+              "host": ["{{URL}}"],
+              "path": ["api", "hatchery", "inventory", "chemicals"],
+              "query": [
+                { "key": "limit", "value": "20", "disabled": true },
+                { "key": "offset", "value": "0", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Chemicals Inventory by Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{URL}}/api/hatchery/inventory/chemicals/status/ACTIVE",
+              "host": ["{{URL}}"],
+              "path": ["api", "hatchery", "inventory", "chemicals", "status", "ACTIVE"],
+              "query": [
+                { "key": "limit", "value": "20", "disabled": true },
+                { "key": "offset", "value": "0", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Chemicals Inventory by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{URL}}/api/hatchery/inventory/chemicals/:id", "host": ["{{URL}}"], "path": ["api", "hatchery", "inventory", "chemicals", ":id"], "variable": [{ "key": "id", "value": "1" }] }
+          }
+        },
+        {
+          "name": "Update Chemicals Inventory",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"quantity\": 90,\n  \"consumedQuantity\": 15,\n  \"status\": \"ACTIVE\"\n}" },
+            "url": { "raw": "{{URL}}/api/hatchery/inventory/chemicals/:id", "host": ["{{URL}}"], "path": ["api", "hatchery", "inventory", "chemicals", ":id"], "variable": [{ "key": "id", "value": "1" }] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Feed Usage",
+      "item": [
+        {
+          "name": "Upsert Feed Usage",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"date\": \"2026-05-07\",\n  \"tankId\": \"TANK-001\",\n  \"tankName\": \"LRTTank1\",\n  \"itemCode\": \"FEED-001\",\n  \"itemName\": \"Starter Feed\",\n  \"quantityUsed\": 10\n}" },
+            "url": { "raw": "{{URL}}/api/hatchery/usage/feed", "host": ["{{URL}}"], "path": ["api", "hatchery", "usage", "feed"] }
+          }
+        },
+        {
+          "name": "Get All Feed Usage",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{URL}}/api/hatchery/usage/feed",
+              "host": ["{{URL}}"],
+              "path": ["api", "hatchery", "usage", "feed"],
+              "query": [
+                { "key": "tankId", "value": "TANK-001", "disabled": true },
+                { "key": "date", "value": "2026-05-07", "disabled": true },
+                { "key": "limit", "value": "20", "disabled": true },
+                { "key": "offset", "value": "0", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Feed Usage by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{URL}}/api/hatchery/usage/feed/:id", "host": ["{{URL}}"], "path": ["api", "hatchery", "usage", "feed", ":id"], "variable": [{ "key": "id", "value": "1" }] }
+          }
+        },
+        {
+          "name": "Update Feed Usage",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"quantityUsed\": 12.5\n}" },
+            "url": { "raw": "{{URL}}/api/hatchery/usage/feed/:id", "host": ["{{URL}}"], "path": ["api", "hatchery", "usage", "feed", ":id"], "variable": [{ "key": "id", "value": "1" }] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chemical Usage",
+      "item": [
+        {
+          "name": "Upsert Chemical Usage",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"date\": \"2026-05-07\",\n  \"tankId\": \"TANK-001\",\n  \"tankName\": \"LRTTank1\",\n  \"itemCode\": \"CHEM-001\",\n  \"itemName\": \"Chlorine\",\n  \"quantityUsed\": 2.5\n}" },
+            "url": { "raw": "{{URL}}/api/hatchery/usage/chemicals", "host": ["{{URL}}"], "path": ["api", "hatchery", "usage", "chemicals"] }
+          }
+        },
+        {
+          "name": "Get All Chemical Usage",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{URL}}/api/hatchery/usage/chemicals",
+              "host": ["{{URL}}"],
+              "path": ["api", "hatchery", "usage", "chemicals"],
+              "query": [
+                { "key": "tankId", "value": "TANK-001", "disabled": true },
+                { "key": "date", "value": "2026-05-07", "disabled": true },
+                { "key": "limit", "value": "20", "disabled": true },
+                { "key": "offset", "value": "0", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Chemical Usage by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{URL}}/api/hatchery/usage/chemicals/:id", "host": ["{{URL}}"], "path": ["api", "hatchery", "usage", "chemicals", ":id"], "variable": [{ "key": "id", "value": "1" }] }
+          }
+        },
+        {
+          "name": "Update Chemical Usage",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"quantityUsed\": 3\n}" },
+            "url": { "raw": "{{URL}}/api/hatchery/usage/chemicals/:id", "host": ["{{URL}}"], "path": ["api", "hatchery", "usage", "chemicals", ":id"], "variable": [{ "key": "id", "value": "1" }] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Algae Chemical Usage",
+      "item": [
+        {
+          "name": "Upsert Algae Chemical Usage",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"date\": \"2026-05-07\",\n  \"tankId\": \"TANK-001\",\n  \"tankName\": \"LRTTank1\",\n  \"itemCode\": \"ALGCHEM-001\",\n  \"itemName\": \"Sodium Thiosulphate\",\n  \"quantityUsed\": 1.5\n}" },
+            "url": { "raw": "{{URL}}/api/hatchery/usage/algae-chemical", "host": ["{{URL}}"], "path": ["api", "hatchery", "usage", "algae-chemical"] }
+          }
+        },
+        {
+          "name": "Get All Algae Chemical Usage",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{URL}}/api/hatchery/usage/algae-chemical",
+              "host": ["{{URL}}"],
+              "path": ["api", "hatchery", "usage", "algae-chemical"],
+              "query": [
+                { "key": "tankId", "value": "TANK-001", "disabled": true },
+                { "key": "date", "value": "2026-05-07", "disabled": true },
+                { "key": "limit", "value": "20", "disabled": true },
+                { "key": "offset", "value": "0", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Algae Chemical Usage by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{URL}}/api/hatchery/usage/algae-chemical/:id", "host": ["{{URL}}"], "path": ["api", "hatchery", "usage", "algae-chemical", ":id"], "variable": [{ "key": "id", "value": "1" }] }
+          }
+        },
+        {
+          "name": "Update Algae Chemical Usage",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"quantityUsed\": 2\n}" },
+            "url": { "raw": "{{URL}}/api/hatchery/usage/algae-chemical/:id", "host": ["{{URL}}"], "path": ["api", "hatchery", "usage", "algae-chemical", ":id"], "variable": [{ "key": "id", "value": "1" }] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Probiotic Usage",
+      "item": [
+        {
+          "name": "Upsert Probiotic Usage",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"date\": \"2026-05-07\",\n  \"tankId\": \"TANK-001\",\n  \"tankName\": \"LRTTank1\",\n  \"itemCode\": \"PROB-001\",\n  \"itemName\": \"Bacillus subtilis\",\n  \"quantityUsed\": 0.5\n}" },
+            "url": { "raw": "{{URL}}/api/hatchery/usage/probiotics", "host": ["{{URL}}"], "path": ["api", "hatchery", "usage", "probiotics"] }
+          }
+        },
+        {
+          "name": "Get All Probiotic Usage",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{URL}}/api/hatchery/usage/probiotics",
+              "host": ["{{URL}}"],
+              "path": ["api", "hatchery", "usage", "probiotics"],
+              "query": [
+                { "key": "tankId", "value": "TANK-001", "disabled": true },
+                { "key": "date", "value": "2026-05-07", "disabled": true },
+                { "key": "limit", "value": "20", "disabled": true },
+                { "key": "offset", "value": "0", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Probiotic Usage by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{URL}}/api/hatchery/usage/probiotics/:id", "host": ["{{URL}}"], "path": ["api", "hatchery", "usage", "probiotics", ":id"], "variable": [{ "key": "id", "value": "1" }] }
+          }
+        },
+        {
+          "name": "Update Probiotic Usage",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"quantityUsed\": 0.75\n}" },
+            "url": { "raw": "{{URL}}/api/hatchery/usage/probiotics/:id", "host": ["{{URL}}"], "path": ["api", "hatchery", "usage", "probiotics", ":id"], "variable": [{ "key": "id", "value": "1" }] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pop Count",
+      "item": [
+        {
+          "name": "Create Pop Count",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"date\": \"2026-05-07\",\n  \"tankId\": \"TANK-001\",\n  \"tankName\": \"LRTTank1\",\n  \"quantity\": 5000,\n  \"sampleWeight1\": 0.0125,\n  \"sampleWeight2\": 0.0130\n}" },
+            "url": { "raw": "{{URL}}/api/hatchery/pop-count", "host": ["{{URL}}"], "path": ["api", "hatchery", "pop-count"] }
+          }
+        },
+        {
+          "name": "Get All Pop Count",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{URL}}/api/hatchery/pop-count",
+              "host": ["{{URL}}"],
+              "path": ["api", "hatchery", "pop-count"],
+              "query": [
+                { "key": "tankId", "value": "TANK-001", "disabled": true },
+                { "key": "date", "value": "2026-05-07", "disabled": true },
+                { "key": "limit", "value": "20", "disabled": true },
+                { "key": "offset", "value": "0", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Pop Count by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{URL}}/api/hatchery/pop-count/:id", "host": ["{{URL}}"], "path": ["api", "hatchery", "pop-count", ":id"], "variable": [{ "key": "id", "value": "1" }] }
+          }
+        },
+        {
+          "name": "Update Pop Count",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"quantity\": 5200,\n  \"sampleWeight1\": 0.0128,\n  \"sampleWeight2\": 0.0132\n}" },
+            "url": { "raw": "{{URL}}/api/hatchery/pop-count/:id", "host": ["{{URL}}"], "path": ["api", "hatchery", "pop-count", ":id"], "variable": [{ "key": "id", "value": "1" }] }
+          }
+        },
+        {
+          "name": "Delete Pop Count",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{URL}}/api/hatchery/pop-count/:id", "host": ["{{URL}}"], "path": ["api", "hatchery", "pop-count", ":id"], "variable": [{ "key": "id", "value": "1" }] }
+          }
+        }
+      ]
+    }
+  ]
+}

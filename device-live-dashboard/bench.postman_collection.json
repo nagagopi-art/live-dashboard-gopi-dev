@@ -1,0 +1,140 @@
+{
+  "info": {
+    "name": "FeedMon Bench API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "URL", "value": "http://localhost:3000" },
+    { "key": "mac", "value": "88:a2:9e:97:a8:5a" },
+    { "key": "runId", "value": "run_20260825T093005Z_88a29e97a85a" }
+  ],
+  "item": [
+    {
+      "name": "Bench Tablet (write)",
+      "item": [
+        {
+          "name": "Post Bench Events",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"schemaVersion\": 1,\n  \"sentAt\": \"2026-08-25T09:33:00.000Z\",\n  \"source\": {\n    \"app\": \"feedmon-production-manager\",\n    \"appVersion\": \"1.1.1+3\",\n    \"platform\": \"android\",\n    \"benchId\": \"bench-2\"\n  },\n  \"events\": [\n    {\n      \"eventId\": \"run_20260825T093005Z_88a29e97a85a#0\",\n      \"seq\": 0,\n      \"type\": \"run.started\",\n      \"at\": \"2026-08-25T09:30:05.000Z\",\n      \"runId\": \"run_20260825T093005Z_88a29e97a85a\",\n      \"deviceMac\": \"88:a2:9e:97:a8:5a\",\n      \"device\": { \"mac\": \"88:a2:9e:97:a8:5a\", \"name\": \"feedmon-A85A\", \"ip\": \"192.168.1.44\" },\n      \"operator\": { \"id\": \"ravi-kumar\", \"name\": \"Ravi Kumar\" },\n      \"batch\": { \"sheet\": \"batch_aug.xlsx\", \"deviceName\": \"FM-104\", \"controllerSerial\": \"CTRL-9001\" },\n      \"progress\": { \"completed\": 0, \"planned\": 20, \"state\": \"running\" }\n    },\n    {\n      \"eventId\": \"run_20260825T093005Z_88a29e97a85a#1\",\n      \"seq\": 1,\n      \"type\": \"stage.started\",\n      \"at\": \"2026-08-25T09:31:52.000Z\",\n      \"runId\": \"run_20260825T093005Z_88a29e97a85a\",\n      \"deviceMac\": \"88:a2:9e:97:a8:5a\",\n      \"stage\": {\n        \"id\": \"gps\",\n        \"number\": \"13\",\n        \"stepLabel\": \"Step 13\",\n        \"title\": \"GPS / Peripheral Test\",\n        \"reportKey\": \"GPS Test\",\n        \"blocking\": true,\n        \"interactive\": true,\n        \"status\": \"running\",\n        \"summary\": \"\",\n        \"attempts\": 1,\n        \"startedAt\": \"2026-08-25T09:31:52.000Z\"\n      }\n    },\n    {\n      \"eventId\": \"run_20260825T093005Z_88a29e97a85a#2\",\n      \"seq\": 2,\n      \"type\": \"stage.finished\",\n      \"at\": \"2026-08-25T09:32:39.210Z\",\n      \"runId\": \"run_20260825T093005Z_88a29e97a85a\",\n      \"deviceMac\": \"88:a2:9e:97:a8:5a\",\n      \"stage\": {\n        \"id\": \"gps\",\n        \"number\": \"13\",\n        \"stepLabel\": \"Step 13\",\n        \"title\": \"GPS / Peripheral Test\",\n        \"reportKey\": \"GPS Test\",\n        \"blocking\": true,\n        \"interactive\": true,\n        \"status\": \"passed\",\n        \"summary\": \"PASS\",\n        \"attempts\": 1,\n        \"startedAt\": \"2026-08-25T09:31:52.000Z\",\n        \"finishedAt\": \"2026-08-25T09:32:39.210Z\",\n        \"durationMs\": 47210\n      }\n    },\n    {\n      \"eventId\": \"run_20260825T093005Z_88a29e97a85a#3\",\n      \"seq\": 3,\n      \"type\": \"run.heartbeat\",\n      \"at\": \"2026-08-25T09:33:00.000Z\",\n      \"runId\": \"run_20260825T093005Z_88a29e97a85a\",\n      \"deviceMac\": \"88:a2:9e:97:a8:5a\",\n      \"progress\": { \"stageId\": \"captive_portal\", \"number\": \"14\", \"completed\": 13, \"planned\": 20, \"state\": \"running\" }\n    },\n    {\n      \"eventId\": \"run_20260825T093005Z_88a29e97a85a#44\",\n      \"seq\": 44,\n      \"type\": \"run.finished\",\n      \"at\": \"2026-08-25T09:47:15.170Z\",\n      \"runId\": \"run_20260825T093005Z_88a29e97a85a\",\n      \"deviceMac\": \"88:a2:9e:97:a8:5a\",\n      \"device\": { \"mac\": \"88:a2:9e:97:a8:5a\", \"name\": \"feedmon-A85A\", \"ip\": \"192.168.1.44\", \"firmware\": \"1.4.2\" },\n      \"operator\": { \"id\": \"ravi-kumar\", \"name\": \"Ravi Kumar\" },\n      \"batch\": { \"sheet\": \"batch_aug.xlsx\", \"deviceName\": \"FM-104\", \"controllerSerial\": \"CTRL-9001\" },\n      \"outcome\": {\n        \"state\": \"completed\",\n        \"overall\": \"PASS\",\n        \"counts\": { \"passed\": 19, \"warned\": 1, \"failed\": 0, \"skipped\": 0, \"notReached\": 0 },\n        \"stagesPlanned\": 20,\n        \"stagesReached\": 20,\n        \"durationMs\": 1030170,\n        \"artifacts\": {\n          \"csv\": \"2026-08-25.csv\",\n          \"log\": \"88-A2-9E-97-A8-5A_0930.log\",\n          \"audio\": \"88-A2-9E-97-A8-5A.wav\"\n        }\n      }\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{URL}}/api/bench/bench-events",
+              "host": ["{{URL}}"],
+              "path": ["api", "bench", "bench-events"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin App (read)",
+      "item": [
+        {
+          "name": "Get Live Board",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{URL}}/api/bench/live?staleAfterMs=120000",
+              "host": ["{{URL}}"],
+              "path": ["api", "bench", "live"],
+              "query": [
+                { "key": "staleAfterMs", "value": "120000", "description": "Optional. Default 120000." }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Device History",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{URL}}/api/bench/devices/{{mac}}",
+              "host": ["{{URL}}"],
+              "path": ["api", "bench", "devices", "{{mac}}"]
+            }
+          }
+        },
+        {
+          "name": "Get Run by ID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{URL}}/api/bench/runs/{{runId}}",
+              "host": ["{{URL}}"],
+              "path": ["api", "bench", "runs", "{{runId}}"]
+            }
+          }
+        },
+        {
+          "name": "List Runs",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{URL}}/api/bench/runs?mac={{mac}}&state=running&overall=PASS&operator=ravi-kumar&bench=bench-2&from=2026-08-01T00:00:00.000Z&to=2026-08-26T00:00:00.000Z&limit=100",
+              "host": ["{{URL}}"],
+              "path": ["api", "bench", "runs"],
+              "query": [
+                { "key": "mac", "value": "{{mac}}", "disabled": true },
+                { "key": "state", "value": "running", "disabled": true, "description": "running | awaiting_input | stopped | completed | abandoned" },
+                { "key": "overall", "value": "PASS", "disabled": true, "description": "PASS | FAIL" },
+                { "key": "operator", "value": "ravi-kumar", "disabled": true },
+                { "key": "bench", "value": "bench-2", "disabled": true },
+                { "key": "from", "value": "2026-08-01T00:00:00.000Z", "disabled": true },
+                { "key": "to", "value": "2026-08-26T00:00:00.000Z", "disabled": true },
+                { "key": "limit", "value": "100", "disabled": true, "description": "Default 100, max 500." }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Stage Stats",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{URL}}/api/bench/stats/stages?from=2026-08-19T00:00:00.000Z&to=2026-08-26T00:00:00.000Z",
+              "host": ["{{URL}}"],
+              "path": ["api", "bench", "stats", "stages"],
+              "query": [
+                { "key": "from", "value": "2026-08-19T00:00:00.000Z", "disabled": true, "description": "Defaults to 7 days before `to`." },
+                { "key": "to", "value": "2026-08-26T00:00:00.000Z", "disabled": true, "description": "Defaults to now." }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Daily Stats",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{URL}}/api/bench/stats/daily?from=2026-08-19T00:00:00.000Z&to=2026-08-26T00:00:00.000Z",
+              "host": ["{{URL}}"],
+              "path": ["api", "bench", "stats", "daily"],
+              "query": [
+                { "key": "from", "value": "2026-08-19T00:00:00.000Z", "disabled": true, "description": "Defaults to 7 days before `to`." },
+                { "key": "to", "value": "2026-08-26T00:00:00.000Z", "disabled": true, "description": "Defaults to now." }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search Devices",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{URL}}/api/bench/search?q=FM-104",
+              "host": ["{{URL}}"],
+              "path": ["api", "bench", "search"],
+              "query": [
+                { "key": "q", "value": "FM-104", "description": "MAC, hostname, sheet device name, or controller serial. Min 2 chars." }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

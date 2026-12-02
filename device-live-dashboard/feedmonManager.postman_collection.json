@@ -1,0 +1,113 @@
+{
+  "info": {
+    "name": "FeedMon Manager Admin API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "URL", "value": "http://localhost:3000" },
+    { "key": "mac", "value": "88:a2:9e:98:01:f8" },
+    { "key": "operationId", "value": "88a29e9801f8-20260828T101059Z-firmware_update" }
+  ],
+  "item": [
+    {
+      "name": "Phone (write)",
+      "item": [
+        {
+          "name": "Record Operation",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operationId\": \"88a29e9801f8-20260828T101059Z-firmware_update\",\n  \"kind\": \"firmware_update\",\n  \"status\": \"success\",\n  \"performedBy\": { \"id\": \"sridhar\", \"name\": \"Sridhar\", \"employeeId\": \"AE-1183\" },\n  \"startedAt\": \"2026-08-28T10:10:59.120Z\",\n  \"finishedAt\": \"2026-08-28T10:16:30.400Z\",\n  \"device\": {\n    \"name\": \"raspberrypi.local\",\n    \"ip\": \"192.168.137.40\",\n    \"firmware\": \"1.4.2\"\n  },\n  \"summary\": \"Deploy complete - all services active.\",\n  \"details\": { \"profile\": \"Nextvue\", \"batchSize\": 12 }\n}"
+            },
+            "url": {
+              "raw": "{{URL}}/api/feedmonManager/v1/devices/{{mac}}/operations",
+              "host": ["{{URL}}"],
+              "path": ["api", "feedmonManager", "v1", "devices", "{{mac}}", "operations"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin View (read)",
+      "item": [
+        {
+          "name": "List Devices",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{URL}}/api/feedmonManager/v1/devices?q=01f8&limit=50",
+              "host": ["{{URL}}"],
+              "path": ["api", "feedmonManager", "v1", "devices"],
+              "query": [
+                { "key": "q", "value": "01f8", "description": "Matches a MAC in any spelling, a hostname or an IP. Omit to list everything." },
+                { "key": "limit", "value": "50", "disabled": true, "description": "Default 100, max 500." }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Device",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{URL}}/api/feedmonManager/v1/devices/{{mac}}",
+              "host": ["{{URL}}"],
+              "path": ["api", "feedmonManager", "v1", "devices", "{{mac}}"]
+            }
+          }
+        },
+        {
+          "name": "List Operations",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{URL}}/api/feedmonManager/v1/operations?mac={{mac}}&kind=firmware_update&status=success&performedBy=sridhar&from=2026-08-01T00:00:00.000Z&to=2026-08-29T00:00:00.000Z&limit=100",
+              "host": ["{{URL}}"],
+              "path": ["api", "feedmonManager", "v1", "operations"],
+              "query": [
+                { "key": "mac", "value": "{{mac}}", "disabled": true },
+                { "key": "kind", "value": "firmware_update", "disabled": true },
+                { "key": "status", "value": "success", "disabled": true, "description": "success | failed | abandoned" },
+                { "key": "performedBy", "value": "sridhar", "disabled": true, "description": "performedBy.id" },
+                { "key": "from", "value": "2026-08-01T00:00:00.000Z", "disabled": true },
+                { "key": "to", "value": "2026-08-29T00:00:00.000Z", "disabled": true },
+                { "key": "limit", "value": "100", "disabled": true, "description": "Default 100, max 500." },
+                { "key": "cursor", "value": "", "disabled": true, "description": "nextCursor from a previous page." }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Operation",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{URL}}/api/feedmonManager/v1/operations/{{operationId}}",
+              "host": ["{{URL}}"],
+              "path": ["api", "feedmonManager", "v1", "operations", "{{operationId}}"]
+            }
+          }
+        },
+        {
+          "name": "Daily Report",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{URL}}/api/feedmonManager/v1/reports/daily?date=2026-08-28",
+              "host": ["{{URL}}"],
+              "path": ["api", "feedmonManager", "v1", "reports", "daily"],
+              "query": [
+                { "key": "date", "value": "2026-08-28", "description": "YYYY-MM-DD. Defaults to today (UTC)." },
+                { "key": "from", "value": "2026-08-25", "disabled": true, "description": "Range start; returns a `days` array instead." },
+                { "key": "to", "value": "2026-08-28", "disabled": true, "description": "Range end." }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
